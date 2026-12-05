@@ -15,6 +15,7 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_mac.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "mqtt_client.h"
@@ -52,6 +53,9 @@ typedef struct {
     bool connected;
     bool subscriptions_active;
     uint32_t heartbeat_publish_count;
+    uint32_t session_epoch;
+    bool heartbeat_queued;
+    int64_t heartbeat_queued_us;
 } mqtt_manager_runtime_t;
 
 static mqtt_manager_config_t s_config = {
@@ -101,6 +105,11 @@ static void mqtt_manager_runtime_update(
     portENTER_CRITICAL(&s_runtime_lock);
     s_runtime.mqtt_state = mqtt_state;
     s_runtime.client_started = client_started;
+    if (s_runtime.connected != connected) {
+        ++s_runtime.session_epoch;
+        s_runtime.heartbeat_queued = false;
+        s_runtime.heartbeat_queued_us = 0;
+    }
     s_runtime.connected = connected;
     s_runtime.subscriptions_active = subscriptions_active;
     snprintf(
@@ -236,9 +245,17 @@ static void mqtt_manager_publish_stub_heartbeat(const app_state_t *state)
         s_client_id,
         uptime_ms / 1000U);
 
+    mqtt_manager_runtime_t before_publish;
+    mqtt_manager_runtime_copy(&before_publish);
     if (mqtt_manager_publish_message(s_heartbeat_topic, payload, 0, 0, "heartbeat") >= 0) {
+        const int64_t now_us = esp_timer_get_time();
         portENTER_CRITICAL(&s_runtime_lock);
         s_runtime.heartbeat_publish_count++;
+        if (before_publish.connected && s_runtime.connected &&
+                before_publish.session_epoch == s_runtime.session_epoch) {
+            s_runtime.heartbeat_queued = true;
+            s_runtime.heartbeat_queued_us = now_us;
+        }
         portEXIT_CRITICAL(&s_runtime_lock);
     }
 }
@@ -542,21 +559,21 @@ esp_err_t mqtt_manager_sync_state(app_state_t *state)
     }
 
     mqtt_manager_runtime_copy(&runtime);
+    if (runtime.connected && s_client != NULL) {
+        now_tick = xTaskGetTickCount();
+        interval_ticks = pdMS_TO_TICKS(s_config.heartbeat_interval_seconds * 1000U);
+        if (s_last_periodic_publish_tick == 0 ||
+                (now_tick - s_last_periodic_publish_tick) >= interval_ticks) {
+            mqtt_manager_publish_stub_heartbeat(state);
+            mqtt_manager_publish_stub_telemetry(state);
+            s_last_periodic_publish_tick = now_tick;
+        }
+    }
+
+    mqtt_manager_runtime_copy(&runtime);
     state->mqtt_state = runtime.mqtt_state;
+    state->heartbeat_queued_this_session = runtime.heartbeat_queued;
+    state->last_heartbeat_queued_us = runtime.heartbeat_queued_us;
     app_state_set_mqtt_detail(state, runtime.mqtt_detail);
-
-    if (!runtime.connected || s_client == NULL) {
-        return ESP_OK;
-    }
-
-    now_tick = xTaskGetTickCount();
-    interval_ticks = pdMS_TO_TICKS(s_config.heartbeat_interval_seconds * 1000U);
-
-    if (s_last_periodic_publish_tick == 0 || (now_tick - s_last_periodic_publish_tick) >= interval_ticks) {
-        mqtt_manager_publish_stub_heartbeat(state);
-        mqtt_manager_publish_stub_telemetry(state);
-        s_last_periodic_publish_tick = now_tick;
-    }
-
     return ESP_OK;
 }

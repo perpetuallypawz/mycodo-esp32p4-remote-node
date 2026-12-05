@@ -19,6 +19,7 @@ idf_component_register(
         esp_common
         esp_event
         esp_netif
+        esp_timer
         esp_wifi
         freertos
         log
