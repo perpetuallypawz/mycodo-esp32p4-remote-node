@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05: Port the verified bench LCD behavior to a firmware branch
+
+- Add the read-only status screen and board-side heartbeat freshness states. A queued heartbeat becomes Stale at 90 seconds; reconnecting clears the prior session's timestamp.
+- Add the board-tested ESP32-C6 transport defaults and LVGL font selection. Keep credentials as placeholders and leave MQTT topics, cadence, QoS, partitions, and physical outputs unchanged.
+- Carry over the isolated freshness and UI model tests, but not the temporary heartbeat pause. The build does not flash or modify the live board or Mycodo.
+
 ## 2026-10-02: Reconcile project memory and approved A + B
 
 - Prepared a commit-pinned source audit and full A–K decision records.

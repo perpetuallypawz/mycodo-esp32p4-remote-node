@@ -1,5 +1,15 @@
 # Next Steps
 
+## LCD firmware branch checkpoint (2026-12-05)
+
+- [x] Verify LCD Recent, Stale and Recent on the separate December 4 bench test; restore the normal app and verify logging.
+- [x] Port the status screen and local freshness logic to a branch without credentials or the temporary pause.
+- [ ] Review the branch against main before merging; keep the README-only draft separate.
+- [ ] If the branch later needs hardware commissioning, approve a separate app flash and verify the rollback image first. Use private local network settings, then verify the LCD and fresh Mycodo saves separately.
+- [ ] Keep sensor integration deferred until separately chosen. No tent-control changes are part of this branch.
+
+The reconciliation and broker checks below are separate from the LCD bench milestone.
+
 ## Current reconciliation checkpoint
 
 The documentation below is based on MQTT implementation baseline
@@ -18,8 +28,9 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
       preserve working access and never overwrite an existing password file.
 - [ ] Correct the broker setup sequence and validate login, anonymous rejection and forbidden topics.
 - [ ] Privately configure existing menuconfig settings; keep root mycodo/remote and heartbeat 30 s.
-- [ ] Build/flash the confirmed port and verify three fresh heartbeats on the current topic.
-- [ ] Validate Mycodo input fields and implement/test receipt-age stale detection.
+- [x] Verify three fresh heartbeats on the current topic using the December 4 bench firmware.
+- [x] Confirm Mycodo saves the bench uptime field and verify read-only Recent, Stale, and Recent during board power loss and recovery.
+- [ ] Decide whether to deploy a persistent receiver-side freshness monitor; the bench checker was not deployed.
 - [ ] Test broker restart separately from Wi-Fi retry exhaustion and node power loss.
 - [ ] Decide future V2 grammar, migration/rollback plan and priority tiers explicitly;
       Phase One stays on `mycodo/remote/{node_id}/...` under approval B.

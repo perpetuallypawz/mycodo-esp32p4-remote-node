@@ -99,6 +99,8 @@ Current status:
 - Touch input is initialized by the BSP, but no touch actions are wired into the app yet.
 - The current display path uses the BSP's standard `bsp_display_start()` flow, and the 1024x600 MIPI display stack depends on PSRAM being enabled for frame-buffer allocation.
 
+On the LCD firmware branch, the read-only status page shows Wi-Fi, MQTT, uptime and whether the board has queued a recent heartbeat. The timer uses monotonic uptime, goes Stale at 90 seconds, and resets on broker-session changes. Its Last queued label is not a receipt or database acknowledgement. With no physical sensor wired, it shows Sensor not connected instead of sample numbers.
+
 Planned touchscreen pages:
 
 - Boot/status page.

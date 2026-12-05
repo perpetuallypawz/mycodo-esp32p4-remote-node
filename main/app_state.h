@@ -30,6 +30,9 @@ typedef enum {
 typedef struct {
     app_network_state_t network_state;
     app_mqtt_state_t mqtt_state;
+    /* Local publish evidence from the current broker session, never a DB receipt. */
+    bool heartbeat_queued_this_session;
+    int64_t last_heartbeat_queued_us;
     bool safe_mode_enabled;
     bool config_loaded;
     uint32_t loop_count;

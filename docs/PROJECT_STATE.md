@@ -3,7 +3,13 @@
 Recorded: 2026-10-02 (America/Phoenix). A + B approved documentation reconciliation.
 This snapshot describes the audited baseline; it is not a verified deployment.
 
-## Repository baseline
+## LCD status and heartbeat freshness (2026-12-05)
+
+- **Verified on the December 4 Arizona-time bench build:** Wi-Fi and MQTT connected, Mycodo saved periodic uptime heartbeats, and the physical LCD showed Recent, then Stale, then Recent during a controlled heartbeat pause. The normal app was restored and two fresh Mycodo readings were verified afterward.
+- **Implemented on the LCD firmware branch:** read-only status cards, uptime and board-side heartbeat age. This branch uses the board-tested ESP32-C6 transport defaults with placeholder network values. It excludes the temporary pause code. The branch build and the historical hardware test are different evidence.
+- **Not covered:** the LCD is not a Mycodo delivery receipt. Environmental sensing is deferred, actuator control is not exercised, and the separate MQTT-account and broker-restart checks remain open. Do not reflash a working board merely to demonstrate the historical result.
+
+## Historical repository baseline (October 2, 2026)
 
 - Repository: `perpetuallypawz/mycodo-esp32p4-remote-node`.
 - main: `6038a2114470bcd4fe170acde5c92e9ef0d08504`.
@@ -47,7 +53,7 @@ are implementation audit snapshots, not a claim that a branch still has that HEA
 - Wi-Fi stops after five retries; MQTT reconnect timeout is five seconds while Wi-Fi is ready.
 - Endpoint/SSID/IP/credential privacy in runtime logs, UI and published payloads.
 
-## Not implemented or not verified
+## Limits of that historical baseline
 
 No real sensor drivers, output execution, interactive touch controls, command expiry,
 deduplication, physical feedback, independent critical queues or receiver stale timer.
@@ -60,7 +66,7 @@ Do not store a fixed live LAN address in the committed state register.
 ## Open choices and next checkpoint
 
 A and B are approved below. P0–P3 versus P0–P4 remains unresolved; the four-tier
-scheme is proposed. The 90-second stale threshold needs a decision and receiver logic.
+scheme is proposed. The LCD and the separate read-only Mycodo checker used a 90-second bench threshold. No persistent receiver alert is deployed, and a production stale policy is not yet approved.
 A 250 ms deadline is unapproved and unproven. Exact ACL rules and listener binding
 await inspection. Actuator interfaces, chamber mapping and Temtop data access are open.
 Repository history reports KLAYERS hardware naming, while current project text and the
