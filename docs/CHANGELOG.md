@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-05: Document the December 4 heartbeat bench tests
+
+- Recorded Wi-Fi, MQTT and Mycodo database logging verified on the privately
+  configured bench setup, not on a clean build of main.
+- Recorded two distinct recovery checks: a board power outage observed through
+  Mycodo's saved timestamps, and a connected heartbeat pause observed on the LCD.
+- Recorded restoration of the normal firmware and two fresh saved heartbeats.
+  No persistent alert, environmental sensing or real output control is claimed.
+- Documentation only; this change does not flash firmware or alter Mycodo.
+
 ## 2026-10-02: Reconcile project memory and approved A + B
 
 - Prepared a commit-pinned source audit and full A–K decision records.
