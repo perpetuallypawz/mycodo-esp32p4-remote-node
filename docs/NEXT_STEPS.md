@@ -1,16 +1,35 @@
 # Next Steps
 
-## LCD firmware branch checkpoint (2026-12-05)
+## Review the LCD candidate (2026-12-15)
 
-- [x] Verify LCD Recent, Stale and Recent on the separate December 4 bench test; restore the normal app and verify logging.
-- [x] Port the status screen and local freshness logic to a branch without credentials or the temporary pause.
-- [ ] Review the branch against main before merging; keep the README-only draft separate.
-- [ ] If the branch later needs hardware commissioning, approve a separate app flash and verify the rollback image first. Use private local network settings, then verify the LCD and fresh Mycodo saves separately.
-- [ ] Keep sensor integration deferred until separately chosen. No tent-control changes are part of this branch.
+- [x] Preserve the README and December 4 evidence from merged PR #7
+      (`main` at `db98f7bf`). Reconcile the three overlapping documents
+      locally with PR #8 (`8e9dbbe6`).
+- [x] Distinguish the December 5 placeholder build from the private app-only
+      flash, the owner-confirmed LCD and the two saved uptime samples.
+      See [Project State](PROJECT_STATE.md) for the timestamps and sources.
+- [x] Repeat the clean build from public defaults and run both host tests
+      and the original eight static LCD checks. See the [changelog](CHANGELOG.md)
+      for the December 15 results.
+- [ ] Review the local candidate against both GitHub tips. If either has
+      moved, compare the new changes before using this candidate. Keep
+      the firmware, tests and public defaults identical to the reviewed
+      PR #8 source and preserve the README from `main`.
+- [ ] Prepare a correction to the draft's original flash note. Obtain
+      approval before updating the remote branch or PR. Check GitHub's
+      merge status, reviews and checks again after any update.
+- [x] Compare PR #4's 20 hosted Wi-Fi settings with PR #8. All match.
+      Keep the October commissioning evidence separate when reviewing PR #4.
 
-The reconciliation and broker checks below are separate from the LCD bench milestone.
+## Separate bench follow-up
 
-## Current reconciliation checkpoint
+The later microSD test used a different app. Verify the CSV on the laptop,
+the no-card boot and fresh Mycodo saves in an authorized bench session.
+Confirm the installed image before deciding whether a restore is needed.
+Any flash needs separate approval and a verified rollback image. Keep
+real sensors and output control outside this LCD review.
+
+## Broker and project backlog from the October reconciliation
 
 The documentation below is based on MQTT implementation baseline
 `aa18533cb7caf94af830689c0b00e5ee548f8f8a`. Refresh remote refs before the next task.
@@ -27,10 +46,15 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
       `mqtt_test`, `/etc/mosquitto/mycodo.passwd` and `/etc/mosquitto/mycodo.acl`;
       preserve working access and never overwrite an existing password file.
 - [ ] Correct the broker setup sequence and validate login, anonymous rejection and forbidden topics.
-- [ ] Privately configure existing menuconfig settings; keep root mycodo/remote and heartbeat 30 s.
-- [x] Verify three fresh heartbeats on the current topic using the December 4 bench firmware.
-- [x] Confirm Mycodo saves the bench uptime field and verify read-only Recent, Stale, and Recent during board power loss and recovery.
-- [ ] Decide whether to deploy a persistent receiver-side freshness monitor; the bench checker was not deployed.
+- [x] Use private settings on the December bench with the existing
+      `mycodo/remote` root and 30-second heartbeat. Keep shared defaults public.
+- [x] Verify three fresh periodic heartbeats on the current topic using the
+      privately configured bench firmware. This does not validate a fresh build of main.
+- [x] Verify Mycodo saves bench uptime and a read-only checker detects stale data
+      and recovery during board power loss.
+- [x] Verify the LCD goes Recent, Stale, then Recent during the separate heartbeat
+      pause and confirm logging resumes after restoring normal firmware.
+- [ ] Decide whether to deploy a persistent Mycodo freshness monitor.
 - [ ] Test broker restart separately from Wi-Fi retry exhaustion and node power loss.
 - [ ] Decide future V2 grammar, migration/rollback plan and priority tiers explicitly;
       Phase One stays on `mycodo/remote/{node_id}/...` under approval B.
@@ -39,12 +63,10 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
 - [ ] Implement CI documentation checks with full-PR-diff coverage.
 - [ ] Design/validate HMI outbound requests and each actuator interface before real control.
 
-The implementation backlog follows. Historical checked items record previous work and do not
-claim current real-network commissioning. PROJECT_STATE.md is the consolidated entry point.
-
 ## Implementation backlog
 
-This file should be updated after every meaningful task so the next session knows where to continue.
+Checked items record past work. See [Project State](PROJECT_STATE.md) for
+what was verified on the bench and what remains unknown about the board today.
 
 ## Commit Message Suggestions
 
@@ -104,7 +126,7 @@ Suggested commit message: `Add boot screen scaffold`
 
 ## Milestone: Wi-Fi
 
-Status: Implemented and hardware-verified with safe placeholder credentials. Real AP connection still needs private local `sdkconfig` values.
+The private December bench build joined Wi-Fi. Shared builds use placeholders.
 
 - [x] Add Wi-Fi station initialization.
 - [x] Load safe placeholder settings first.
@@ -115,13 +137,13 @@ Status: Implemented and hardware-verified with safe placeholder credentials. Rea
 - [x] Increase the single factory app partition size with a project-local `partitions.csv` so the display + Wi-Fi firmware fits.
 - [x] Align the image header with the board's physical 32 MB flash and re-verify boot on `COM3`.
 - [x] Rebuild, flash on `COM3`, and monitor the Wi-Fi startup and retry logs.
-- [ ] Replace the placeholder SSID and password locally through `idf.py menuconfig` and confirm a successful real AP connection.
+- [x] Confirm Wi-Fi connectivity on the private bench build.
 
 Suggested commit message: `Add Wi-Fi manager`
 
 ## Milestone: MQTT
 
-Status: Implemented and hardware-verified for safe startup behavior. Real broker connection still needs private local Wi-Fi and MQTT settings.
+The December bench build connected to the Pi broker using private settings.
 
 - [x] Add ESP-IDF MQTT client setup.
 - [x] Add safe menuconfig-backed MQTT broker settings.
@@ -136,7 +158,7 @@ Status: Implemented and hardware-verified for safe startup behavior. Real broker
 - [x] Rebuild the privacy-hardened firmware with the existing ESP-IDF 5.5.4 `esp32p4` configuration. All 4 incremental Ninja steps passed on 2026-09-20.
 - [x] Merge refreshed `origin/main` at `6038a21` into `feature/mqtt-manager` while preserving the MQTT and network-privacy work. The merged firmware completed all 1,992 ESP-IDF 5.5.4 build steps successfully on 2026-09-20 and was not flashed.
 - [x] Build, flash on `COM3`, and confirm that placeholder settings fail safely without breaking the display or Wi-Fi milestones.
-- [ ] Replace the placeholder Wi-Fi and MQTT settings locally through `idf.py menuconfig` and confirm a successful broker connection to Mosquitto on the Raspberry Pi 4B.
+- [x] Confirm the private bench build connects to Mosquitto on the Raspberry Pi 4B.
 
 Suggested commit message: `Add MQTT manager`
 
@@ -153,9 +175,9 @@ Suggested commit message: `Add mock telemetry`
 
 ## Milestone: UI Pages
 
-Status: Not started.
+PR #8 implements the read-only status screen. Additional pages remain planned.
 
-- [ ] Add status page.
+- [x] Add Wi-Fi, MQTT, uptime and board-side heartbeat status.
 - [ ] Add telemetry page.
 - [ ] Add output status page.
 - [ ] Add safety page.
@@ -165,7 +187,7 @@ Suggested commit message: `Add LVGL home screen`
 
 ## Milestone: Mycodo Integration
 
-Status: Reconciled setup plan documented; live Mycodo integration not verified.
+Mycodo saved bench uptime on December 4 and 5. Broader integration remains open.
 
 - [x] Document discovery-first MQTT setup and approved account/topic targets.
 - [ ] Verify Mycodo MQTT input setup against the installed version.

@@ -4,6 +4,19 @@ Beginner-friendly ESP-IDF firmware scaffold for a Waveshare ESP32-P4-WIFI6-Touch
 
 This repo now includes the first real display milestone, an early Wi-Fi station milestone, and a first MQTT manager milestone, but it does not contain real sensors or output-control logic yet.
 
+## Verified hardware demo: ESP32 heartbeat to Mycodo
+
+**Bench test passed December 4, 2026 (Arizona time).** The Waveshare ESP32-P4 sent uptime heartbeats over Wi-Fi and MQTT to a Raspberry Pi 4B, and Mycodo saved them. The heartbeat reports device health, not environmental conditions.
+
+### Repeat the demo on an already commissioned bench setup
+
+1. On the touchscreen, confirm Wi-Fi and MQTT say **Connected** and Heartbeat says **Recent**. With no sensor wired, the screen should say **Sensor not connected**.
+2. In Mycodo, open **Live Measurements** and find the bench heartbeat input (named **Bench - ESP32 Heartbeat** in the tested setup). Note its uptime and timestamp.
+3. Wait for a new reading. Two periodic readings should have increasing uptime and saved timestamps about 30 seconds apart. The LCD measures when the board last queued a heartbeat; Mycodo shows it was saved.
+4. Share the recorded result instead of stopping the live demo: the LCD displayed **Recent -> Stale -> Recent** during a controlled two-minute heartbeat pause with Wi-Fi and MQTT still connected. After restoring normal firmware, Mycodo saved two fresh periodic readings 30 seconds apart.
+
+**Scope:** This was verified on a privately configured bench build, not a fresh checkout of main. The committed defaults use placeholders. Environmental sensing is deferred, and this demo exercises no actuator controls.
+
 ## 1. What This Firmware Does
 
 This project is intended to become firmware for an ESP32-P4-C6 remote node. In the finished firmware, the board should:
@@ -346,7 +359,6 @@ Also update any relevant documentation when a meaningful code, configuration, wi
 ## Reconciled project entry point
 
 Read [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) first and use the review matrix in
-[docs/RECONCILIATION_AUDIT.md](docs/RECONCILIATION_AUDIT.md). The existing MQTT manager
-is implemented; current network commissioning and real output control remain unverified.
+[docs/RECONCILIATION_AUDIT.md](docs/RECONCILIATION_AUDIT.md). The existing MQTT manager is implemented. Wi-Fi, MQTT, and Mycodo heartbeat logging were verified on the privately configured bench build, not on a fresh checkout of main. Real output control remains unverified.
 Approval A defines three account/file targets; approval B retains the Phase One topic tree.
 Follow the setup document for read-only discovery and authenticated commissioning.
