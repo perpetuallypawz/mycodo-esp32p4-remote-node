@@ -3,6 +3,21 @@
 Recorded: 2026-10-02 (America/Phoenix). A + B approved documentation reconciliation.
 This snapshot describes the audited baseline; it is not a verified deployment.
 
+## Verified December 4, 2026 bench checkpoint (Arizona time)
+
+- A privately configured Waveshare ESP32-P4 joined Wi-Fi and sent MQTT uptime
+  heartbeats through the Raspberry Pi 4B. Mycodo **saved** fresh readings 30
+  seconds apart. Uptime is device-health data, not an environmental reading.
+- In a separate board-power outage test, a read-only checker using Mycodo's saved
+  timestamps reported **Recent → Stale → Recent**. No persistent alert was installed.
+- In a separate LCD test, the screen showed **Recent → Stale → Recent** during a
+  controlled two-minute heartbeat pause while Wi-Fi and MQTT stayed connected.
+  The normal app was restored, and Mycodo saved two fresh heartbeats afterward.
+- This verifies the tested bench setup, **not** a fresh checkout of `main`. The
+  LCD measures when the board last queued a heartbeat; Mycodo confirms what was
+  saved. Sensor integration is deferred. Physical actuator control, broker
+  restart, and production account and access rules were not validated here.
+
 ## Repository baseline
 
 - Repository: `perpetuallypawz/mycodo-esp32p4-remote-node`.
@@ -51,7 +66,7 @@ are implementation audit snapshots, not a claim that a branch still has that HEA
 
 No real sensor drivers, output execution, interactive touch controls, command expiry,
 deduplication, physical feedback, independent critical queues or receiver stale timer.
-The historical build passed; the current real-network connection is not verified here.
+The October audit did not verify a live network connection. The later, scoped bench verification is recorded above.
 S01/S04 report Pi IP, broker runtime and open testing; these claims need current CLI evidence.
 Passwords, SSIDs and broker endpoints remain private local configuration.
 Approved account identifiers below are documented; actual credentials remain private.
@@ -60,7 +75,9 @@ Do not store a fixed live LAN address in the committed state register.
 ## Open choices and next checkpoint
 
 A and B are approved below. P0–P3 versus P0–P4 remains unresolved; the four-tier
-scheme is proposed. The 90-second stale threshold needs a decision and receiver logic.
+scheme is proposed. The 90-second threshold was used for the LCD and the
+read-only Mycodo bench checker. A production freshness policy and deployed
+monitor are still open.
 A 250 ms deadline is unapproved and unproven. Exact ACL rules and listener binding
 await inspection. Actuator interfaces, chamber mapping and Temtop data access are open.
 Repository history reports KLAYERS hardware naming, while current project text and the

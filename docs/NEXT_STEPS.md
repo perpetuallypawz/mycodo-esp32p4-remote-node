@@ -18,8 +18,13 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
       preserve working access and never overwrite an existing password file.
 - [ ] Correct the broker setup sequence and validate login, anonymous rejection and forbidden topics.
 - [ ] Privately configure existing menuconfig settings; keep root mycodo/remote and heartbeat 30 s.
-- [ ] Build/flash the confirmed port and verify three fresh heartbeats on the current topic.
-- [ ] Validate Mycodo input fields and implement/test receipt-age stale detection.
+- [x] Verify three fresh periodic heartbeats on the current topic using the
+      privately configured bench firmware. This does not validate a fresh build of main.
+- [x] Verify Mycodo saves bench uptime and a read-only checker detects stale data
+      and recovery during board power loss.
+- [x] Verify the LCD goes Recent, Stale, then Recent during the separate heartbeat
+      pause and confirm logging resumes after restoring normal firmware.
+- [ ] Decide whether to deploy a persistent Mycodo freshness monitor.
 - [ ] Test broker restart separately from Wi-Fi retry exhaustion and node power loss.
 - [ ] Decide future V2 grammar, migration/rollback plan and priority tiers explicitly;
       Phase One stays on `mycodo/remote/{node_id}/...` under approval B.
@@ -30,6 +35,12 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
 
 The implementation backlog follows. Historical checked items record previous work and do not
 claim current real-network commissioning. PROJECT_STATE.md is the consolidated entry point.
+
+## Next bench checkpoint
+
+Review the exact firmware branch separately. Flash it only in an approved test
+window after preparing a private network build and verifying a rollback image.
+Keep environmental sensing deferred; this checkpoint uses uptime only.
 
 ## Implementation backlog
 
