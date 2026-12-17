@@ -6,6 +6,10 @@
  * and most UI behavior still live in dedicated manager modules.
  */
 
+#if defined(MYCODO_BENCH_SD_CSV)
+#include "sd_csv_bench.h"
+#endif
+
 #include "app_config.h"
 #include "app_state.h"
 #include "control_manager.h"
@@ -42,6 +46,9 @@ void app_main(void)
     ESP_ERROR_CHECK(ui_manager_init(&state));
     ESP_ERROR_CHECK(wifi_manager_init(&state));
     ESP_ERROR_CHECK(mqtt_manager_init(&state));
+#if defined(MYCODO_BENCH_SD_CSV)
+    sd_csv_bench_start();
+#endif
 
     ESP_LOGI(TAG, "Scaffold boot complete. Full firmware logic has not been added yet.");
 
@@ -51,6 +58,11 @@ void app_main(void)
         ESP_ERROR_CHECK(control_manager_apply_outputs_placeholder(&state));
         ESP_ERROR_CHECK(wifi_manager_sync_state(&state));
         ESP_ERROR_CHECK(mqtt_manager_sync_state(&state));
+#if defined(MYCODO_BENCH_SD_CSV)
+        if (state.mqtt_state == APP_MQTT_CONNECTED && state.heartbeat_queued_this_session) {
+            sd_csv_bench_offer(state.last_heartbeat_queued_us);
+        }
+#endif
         ESP_ERROR_CHECK(ui_manager_update(&state));
 
         vTaskDelay(pdMS_TO_TICKS(APP_MAIN_LOOP_DELAY_MS));
