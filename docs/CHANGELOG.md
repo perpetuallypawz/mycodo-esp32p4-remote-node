@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — Document the optional microSD bench test
+
+- Recorded the isolated ESP-IDF 5.5.4 PowerShell builds for `ebcb7ed`. Both
+  default OFF and opt-in ON passed with public placeholders. The integrated
+  code has not been tested on the board.
+- Separated the owner's December 5 standalone results from the build checks.
+  Laptop CSV readback remains deferred.
+
 ## 2026-12-15 — Reconcile PR #8 with the December bench record
 
 - Prepared an isolated local candidate using `main` at `db98f7bf` and PR #8

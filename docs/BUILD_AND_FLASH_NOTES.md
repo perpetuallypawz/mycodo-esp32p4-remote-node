@@ -2,6 +2,90 @@
 
 This file collects beginner-friendly build, flash, and serial monitor notes for future sessions.
 
+## Build the optional microSD test
+
+The default build leaves out the CSV worker. The ON build includes a test
+that can write up to four uptime rows per boot. Neither build command
+accesses the board. The [December 5 microSD results](PROJECT_STATE.md#december-5-2026-evidence-arizona-time)
+belong to an earlier app.
+
+### Set up a public build
+
+Open an ESP-IDF 5.5.4 PowerShell session in the repository root. Run this setup
+once per comparison. Check that the version command reports `ESP-IDF v5.5.4`.
+The commands below use the verified build arguments with a new run folder
+under the current user's local application data directory.
+
+```powershell
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+python "$env:IDF_PATH\tools\idf.py" --version
+
+$p = (Get-Location).Path
+$out = Join-Path $env:LOCALAPPDATA "MycodoBench\sd8b-$(Get-Date -Format yyMMddHHmmss)"
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+$env:IDF_TARGET = 'esp32p4'
+$env:SDKCONFIG_DEFAULTS = Join-Path $p 'sdkconfig.defaults'
+$env:IDF_COMPONENT_CHECK_NEW_VERSION = '0'
+$env:IDF_CCACHE_ENABLE = '1'
+```
+
+Each mode generates its own `sdkconfig` under its build directory. The checked-in
+`sdkconfig.defaults` and `main/Kconfig.projbuild` supply placeholder Wi-Fi settings
+and MQTT host, with an empty MQTT username and password. Leave the checkout's
+local `sdkconfig` alone. Run each mode at most once per run folder.
+
+### ON — include the microSD test
+
+Set the switch for this PowerShell session and pass the matching CMake option.
+
+```powershell
+$env:MYCODO_BENCH_SD_CSV = 'ON'
+$build = Join-Path $out 'on'
+if (Test-Path -LiteralPath $build) { throw 'Use a fresh run folder.' }
+$env:SDKCONFIG = Join-Path $build 'sdkconfig'
+python "$env:IDF_PATH\tools\idf.py" -C "$p" -B "$build" `
+    -D "SDKCONFIG=$env:SDKCONFIG" -D "SDKCONFIG_DEFAULTS=$env:SDKCONFIG_DEFAULTS" `
+    -D MYCODO_BENCH_SD_CSV=ON build
+```
+
+ESP-IDF 5.5.4 checks dependencies in a separate CMake process that sees
+the environment variable but has no access to the project's CMake cache.
+If the CMake option and environment disagree, [main/CMakeLists.txt](../main/CMakeLists.txt)
+stops with `MYCODO_BENCH_SD_CSV must match the build environment`. This can
+happen with the ON option alone or when reusing a directory from the other
+mode. Choose a fresh directory and use the matching settings above or below.
+
+### OFF — return to the default build
+
+Clear the session switch, omit the bench option and use the separate
+`default` directory. This also works as the first build after setup.
+
+```powershell
+$env:MYCODO_BENCH_SD_CSV = $null
+$build = Join-Path $out 'default'
+if (Test-Path -LiteralPath $build) { throw 'Use a fresh run folder.' }
+$env:SDKCONFIG = Join-Path $build 'sdkconfig'
+python "$env:IDF_PATH\tools\idf.py" -C "$p" -B "$build" `
+    -D "SDKCONFIG=$env:SDKCONFIG" -D "SDKCONFIG_DEFAULTS=$env:SDKCONFIG_DEFAULTS" build
+```
+
+### Verified build results
+
+Both fresh builds passed for the sources committed as `ebcb7ed`. The verified
+run built OFF first, then ON. The recipe uses the same subdirectories in a
+fresh timestamped folder to keep the original build records intact.
+
+| Mode | Directory | Steps passed | Compile list and linker map |
+| --- | --- | --- | --- |
+| OFF | `$out\default` | 1,935 of 1,935 | No worker or bench hooks |
+| ON | `$out\on` | 1,936 of 1,936 | Worker compiled once, start and offer hooks linked |
+
+Only ON added `esp_driver_spi`, `esp_driver_sdspi`, `esp_hw_support`, `fatfs`
+and `sdmmc` directly to `main` as private requirements. Shared components can
+still appear in OFF. For example, the Waveshare board support package uses
+`fatfs` independently. Neither build was tested on the board.
+
 ## Clean LCD branch build (ESP-IDF 5.5.4)
 
 Use a fresh checkout of the LCD firmware branch so an old local configuration cannot override the checked-in defaults. In an ESP-IDF 5.5.4 terminal, run `idf.py -B build build`. A fresh checkout selects `esp32p4` from `sdkconfig.defaults`; do not reuse a build directory configured for another target. The first build downloads the managed components pinned by `dependencies.lock`. Do not copy the bench's private configuration into the checkout.
