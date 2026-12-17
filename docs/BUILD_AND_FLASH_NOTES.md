@@ -2,6 +2,14 @@
 
 This file collects beginner-friendly build, flash, and serial monitor notes for future sessions.
 
+## Clean LCD branch build (ESP-IDF 5.5.4)
+
+Use a fresh checkout of the LCD firmware branch so an old local configuration cannot override the checked-in defaults. In an ESP-IDF 5.5.4 terminal, run `idf.py -B build build`. A fresh checkout selects `esp32p4` from `sdkconfig.defaults`; do not reuse a build directory configured for another target. The first build downloads the managed components pinned by `dependencies.lock`. Do not copy the bench's private configuration into the checkout.
+
+The public defaults select the Waveshare board's ESP32-C6 over SDIO and enable the LVGL status fonts. The resulting build uses placeholder Wi-Fi and broker settings. The C6/SDIO defaults overlap the commissioning work in [PR #4](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/4); reconcile that overlap before merging both branches. Compiling it does not commission it or prove real MQTT delivery. For this branch review, stop after the build; do not run a flash or monitor command on an active board.
+
+**Verified 2026-12-05:** ESP-IDF 5.5.4 finished all 1,935 steps from a fresh checkout with the branch changes applied and no private configuration. The 1,451,056-byte app passed ESP32-P4 image checks. The two host suites passed 31 checks, and eight static LVGL text-fit checks passed. Nothing was flashed from this build.
+
 ## Current Build Status
 
 This repository is currently an early firmware scaffold with working display, Wi-Fi, and first-pass MQTT milestones.

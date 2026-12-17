@@ -1,7 +1,44 @@
 # Project State
 
-Recorded: 2026-10-02 (America/Phoenix). A + B approved documentation reconciliation.
-This snapshot describes the audited baseline; it is not a verified deployment.
+## Local PR #8 review candidate (2026-12-15)
+
+[PR #7](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/7)
+merged into `main` at `db98f7bf` on December 14, Arizona time. This local
+candidate keeps that README and combines the December 4 bench record with
+the LCD changes from [PR #8](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/8)
+at `8e9dbbe6`. The draft on GitHub still needs review and reconciliation.
+
+The December 15 clean build, 31 host checks and eight static LCD checks
+passed locally with public defaults. No hardware was tested on December 15
+as part of this review.
+
+The screen shows Wi-Fi, MQTT, uptime and **Sensor not connected**.
+**Last queued** measures time since the board's last successful QoS 0
+heartbeat publish call in this MQTT session. The heartbeat status changes
+to **Stale** at 90 seconds. A new session clears the previous time.
+[QoS 0 has no broker acknowledgement](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32p4/api-reference/protocols/mqtt.html#events).
+Check Mycodo's saved timestamps to confirm database receipt.
+
+## December 5, 2026 evidence (Arizona time)
+
+- **Shareable build.** ESP-IDF 5.5.4 completed 1,935 steps with placeholder
+  settings. All 31 host logic checks and eight static LCD text-fit checks
+  passed. This build omitted the forced pause and was never flashed.
+- **Private bench build.** The same PR #8 source, built with private settings,
+  passed an app-only flash. The owner confirmed Wi-Fi and MQTT connected and
+  **Heartbeat: Recent** on the LCD. Mycodo saved uptime at **4:26:49 AM**
+  and **4:27:19 AM**, 30 seconds apart. The bootloader and partitions stayed
+  unchanged. This test happened after the draft's original validation note.
+- **Later microSD test.** A separate test app replaced the PR #8 app that
+  evening. It wrote four CSV rows and unmounted the card. Mycodo continued
+  saving heartbeats. The records confirm a restore image was available,
+  but do not establish that it was reapplied or which app is installed now.
+
+Sources for the December 4–5 tests include the owner's LCD confirmations,
+the dated Sparky bench records and Mycodo Project Bible v0.7 (December 14),
+sections 02.4, 05.4, 06.1–06.4 and 07.3. See the
+[clean build record](BUILD_AND_FLASH_NOTES.md#clean-lcd-branch-build-esp-idf-554)
+for the public configuration.
 
 ## Verified December 4, 2026 bench checkpoint (Arizona time)
 
@@ -9,7 +46,9 @@ This snapshot describes the audited baseline; it is not a verified deployment.
   heartbeats through the Raspberry Pi 4B. Mycodo **saved** fresh readings 30
   seconds apart. Uptime is device-health data, not an environmental reading.
 - In a separate board-power outage test, a read-only checker using Mycodo's saved
-  timestamps reported **Recent → Stale → Recent**. No persistent alert was installed.
+  timestamps reported **Recent → Stale → Recent**. It detected stale data at
+  91 seconds. After reconnection, Mycodo saved readings at 7:31:39 PM and
+  7:32:09 PM. No persistent alert was installed.
 - In a separate LCD test, the screen showed **Recent → Stale → Recent** during a
   controlled two-minute heartbeat pause while Wi-Fi and MQTT stayed connected.
   The normal app was restored, and Mycodo saved two fresh heartbeats afterward.
@@ -18,7 +57,10 @@ This snapshot describes the audited baseline; it is not a verified deployment.
   saved. Sensor integration is deferred. Physical actuator control, broker
   restart, and production account and access rules were not validated here.
 
-## Repository baseline
+## Historical repository baseline (October 2, 2026)
+
+The following branch and review descriptions are from the October audit.
+They preserve the context for approvals A and B.
 
 - Repository: `perpetuallypawz/mycodo-esp32p4-remote-node`.
 - main: `6038a2114470bcd4fe170acde5c92e9ef0d08504`.
@@ -62,7 +104,7 @@ are implementation audit snapshots, not a claim that a branch still has that HEA
 - Wi-Fi stops after five retries; MQTT reconnect timeout is five seconds while Wi-Fi is ready.
 - Endpoint/SSID/IP/credential privacy in runtime logs, UI and published payloads.
 
-## Not implemented or not verified
+## Limits of the October audit
 
 No real sensor drivers, output execution, interactive touch controls, command expiry,
 deduplication, physical feedback, independent critical queues or receiver stale timer.
@@ -85,8 +127,8 @@ implemented display software use the Waveshare 7B BSP/name. Confirm the printed 
 board vendor/model before changing the canonical hardware label. The functional name
 `ESP32-P4 Remote HMI Node` and logical ID `remote-node-01` remain stable either way.
 
-Next: gather read-only Pi configuration evidence before preparing a concrete broker
-migration and authenticated commissioning SOP.
+For the LCD review, follow [Next Steps](NEXT_STEPS.md). For separate broker
+work, gather current read-only Pi evidence before planning any migration.
 See RECONCILIATION_AUDIT.md and DECISIONS.md. Do not re-ask A–K.
 
 Inventory backlog: add two December 2025 Midwest Grow Kits Mushroom Ecosphere 3.0

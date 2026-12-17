@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-15 — Reconcile PR #8 with the December bench record
+
+- Prepared an isolated local candidate using `main` at `db98f7bf` and PR #8
+  at `8e9dbbe6`. Kept PR #7's README and the December 4 test record.
+- Recorded the separate December 5 private build, app-only flash, LCD
+  confirmation and Mycodo saves at 4:26:49 AM and 4:27:19 AM Arizona time.
+  A later microSD app ran on the board. The currently installed image is unknown.
+- Repeated the clean ESP-IDF 5.5.4 build using only public defaults. All
+  1,935 build steps, 12 heartbeat checks, 19 status checks and eight static
+  LVGL text-fit checks passed locally. No flash or live Mycodo test was run.
+
+## 2026-12-05 — Add the read-only LCD on the PR #8 branch
+
+- Added Wi-Fi, MQTT, uptime and heartbeat status. The screen reports
+  **Stale** after 90 seconds without a successful local heartbeat publish.
+  A new MQTT session clears the old time. Mycodo confirms saved readings.
+- Included the tested ESP32-C6 transport settings, LCD fonts and host tests.
+  Kept MQTT topics, timing, QoS, partitions and outputs unchanged. The
+  public build used placeholders and excluded the temporary heartbeat pause.
+- The shareable ESP-IDF 5.5.4 build passed 1,935 steps, 31 host checks and
+  eight static LCD text-fit checks. Only the private build was flashed.
+
 ## 2026-12-05: Document the December 4 heartbeat bench tests
 
 - Recorded Wi-Fi, MQTT and Mycodo database logging verified on the privately
