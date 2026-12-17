@@ -1,5 +1,18 @@
 # Project State
 
+## Local microSD follow-up (2026-12-17)
+
+Commit `ebcb7ed` on `codex/pr8-microsd-csv-bench` adds an optional microSD
+test to the local PR #8 candidate. Both [ESP-IDF 5.5.4 builds](BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test)
+passed with public placeholders. **This commit has never been tested on the board.**
+
+The default build omits the test. When enabled, it records the board's uptime
+in milliseconds when the board queues a heartbeat. It skips the first
+observation, writes up to four distinct values to a new CSV and syncs each
+row. It unmounts only after a successful mount. It never formats the card
+or logs continuously. Each row marks `mycodo_saved` as `unverified`. Check
+Mycodo's saved timestamps to confirm storage.
+
 ## Local PR #8 review candidate (2026-12-15)
 
 [PR #7](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/7)
@@ -29,10 +42,12 @@ Check Mycodo's saved timestamps to confirm database receipt.
   **Heartbeat: Recent** on the LCD. Mycodo saved uptime at **4:26:49 AM**
   and **4:27:19 AM**, 30 seconds apart. The bootloader and partitions stayed
   unchanged. This test happened after the draft's original validation note.
-- **Later microSD test.** A separate test app replaced the PR #8 app that
-  evening. It wrote four CSV rows and unmounted the card. Mycodo continued
-  saving heartbeats. The records confirm a restore image was available,
-  but do not establish that it was reapplied or which app is installed now.
+- **Standalone microSD test.** A separate test app replaced the PR #8
+  app that evening. The owner confirmed four uptime rows, a clean unmount
+  and a successful boot without a card. Laptop CSV readback remains deferred.
+  The bench records separately report continued Mycodo saves. A restore
+  image was available. These records do not establish that it was reapplied
+  or which image is installed today.
 
 Sources for the December 4–5 tests include the owner's LCD confirmations,
 the dated Sparky bench records and Mycodo Project Bible v0.7 (December 14),

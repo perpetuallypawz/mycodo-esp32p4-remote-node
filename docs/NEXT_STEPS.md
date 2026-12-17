@@ -23,11 +23,17 @@
 
 ## Separate bench follow-up
 
-The later microSD test used a different app. Verify the CSV on the laptop,
-the no-card boot and fresh Mycodo saves in an authorized bench session.
+- [x] Record the owner's December 5 standalone app results. Four uptime rows,
+      clean unmount and boot without a card were confirmed.
+- [x] Verify [both public build modes](BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test)
+      for local commit `ebcb7ed`. The integrated code remains untested on the board.
+- [ ] Review the microSD follow-up separately from the LCD candidate. Keep
+      laptop CSV readback deferred. If a board test is authorized later,
+      verify Mycodo saves independently using its stored timestamps.
+
 Confirm the installed image before deciding whether a restore is needed.
 Any flash needs separate approval and a verified rollback image. Keep
-real sensors and output control outside this LCD review.
+real sensors, continuous logging and output control outside this test.
 
 ## Broker and project backlog from the October reconciliation
 
