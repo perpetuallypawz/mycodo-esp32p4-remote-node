@@ -1,0 +1,35 @@
+name: Documentation consistency
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Advisory documentation check
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test the checker
+        run: python3 -I -B tests/test_check_docs.py
+
+      - name: Check the full pull request
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unable to evaluate documentation. Invalid event SHA."
+            exit 1
+          fi
+          python3 -I -B tools/check_docs.py "$BASE_SHA" "$HEAD_SHA"

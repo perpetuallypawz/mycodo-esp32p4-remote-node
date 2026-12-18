@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Add advisory documentation checks for firmware and configuration
+
+- Added a separate [GitHub Actions workflow](../.github/workflows/docs-consistency.yml) for PRs targeting `main`. It runs offline fixtures before comparing the merge base with the exact PR head. Documentation, test and CI changes alone are out of scope.
+- D01 and D02 warn when Next Steps or Changelog lacks a content update. D03 checks for a new `## YYYY-MM-DD` heading with a summary. Multiple entries can share a date. Whitespace-only changes do not count.
+- D04, D05 and D06 suggest reviewing build notes, MQTT topics and architecture or decisions when relevant files change. Warnings and notices are informational. Fixture failures and comparison errors fail the optional job. Reviewers still need to check accuracy.
+- On PAWZ_LTP, 28/28 Python fixtures passed, including PR #9's two-commit history. Local YAML, workflow configuration and Bash syntax checks passed. Hosted execution remains unverified. The existing 41 Windows host checks are unchanged. Live MQTT reconnect, Mycodo receipt after reconnect, integrated microSD testing and laptop CSV readback remain deferred.
+
 ## 2026-12-18 — Verify hosted Windows host tests
 
 - Verified the first automatic [GitHub Actions run 50292712728](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50292712728), attempt 1, for PR #12 head `59cbb57b4d9f39f2706d3ab81b6dcdc22d160434`. The temporary PR merge checkout had the same file tree as that head.
