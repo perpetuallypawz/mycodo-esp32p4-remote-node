@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Add offline Windows host-test CI
+
+- Added a [read-only GitHub Actions job](../.github/workflows/host-tests.yml) for pull requests targeting `main`. It uses the documented MSVC C11 flags with assertions enabled and writes temporary files outside the checkout.
+- Validated YAML and PowerShell syntax locally. On PAWZ_LTP, MSVC 19.51.36260.0 compiled the heartbeat suite, then Windows Application Control blocked its launch. The job stopped before any tests ran. Security settings were unchanged.
+- The earlier local run passed 41/41 with zero warnings. GitHub-hosted execution remains unverified. Offline tests cannot confirm ESP32 scheduling, live MQTT reconnect or readings saved by Mycodo.
+
 ## 2026-12-18 — Document the offline MSVC test recipe
 
 - Added the complete three-suite PowerShell recipe to [Build and Flash Notes](BUILD_AND_FLASH_NOTES.md#run-the-offline-windows-host-tests), using the recorded successful MSVC commands and portable temporary paths.

@@ -1,0 +1,48 @@
+name: Offline host tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  msvc:
+    name: MSVC C11 host tests
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compile and run offline host tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or !$vs) { throw 'Visual Studio x64 C++ tools unavailable' }
+
+          $devShell = Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1'
+          & $devShell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $compiler = Get-Command cl.exe -ErrorAction Stop
+          $compiler.FileVersionInfo.FileVersion
+
+          $testOutput = Join-Path $env:RUNNER_TEMP ('mycodo-host-' + [guid]::NewGuid().ToString('N'))
+          New-Item -Path $testOutput -ItemType Directory | Select-Object -ExpandProperty FullName
+
+          foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session') {
+              Write-Output "Compiling $suite"
+              $options = @('/nologo','/TC','/std:c11','/utf-8','/W4','/UNDEBUG','/O2','/MD','/Imain')
+              if ($suite -eq 'mqtt_session') { $options += '/Itests\host_stubs' }
+              & cl.exe @options "/Fo$testOutput\$suite.obj" "/Fe$testOutput\$suite.exe" "tests\$($suite)_test.c"
+              if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $suite (exit $LASTEXITCODE)" }
+
+              Write-Output "Running $suite"
+              & "$testOutput\$suite.exe"
+              if ($LASTEXITCODE -ne 0) { throw "Test failed for $suite (exit $LASTEXITCODE)" }
+              Write-Output "$suite exit 0"
+          }
