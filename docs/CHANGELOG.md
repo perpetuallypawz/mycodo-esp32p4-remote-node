@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-18 — Verify hosted advisory documentation checks
+
+- At PR #13 head `fa32f99e9eb5cf93fc1c451670f8b5ddc4d22025`, [documentation run 50312379743](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50312379743) passed 28/28 fixtures and classified the CI and documentation changes as “Out of scope”. The comparison completed without evaluation errors.
+- [Windows run 50312379283](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50312379283) passed 12 heartbeat, 19 UI and 10 MQTT session checks (41/41 total), all three exits zero. MSVC `19.52.37032.0` used `/UNDEBUG` to enable assertions and emitted zero compiler warnings. Both automatic runs succeeded on attempt 1.
+- Documentation findings remain advisory. This hosted evidence is separate from the earlier local fixtures and does not establish live MQTT reconnect, Mycodo receipt or integrated microSD behavior. Laptop CSV readback remains deferred.
+
+## 2026-12-18 — Add advisory documentation checks for firmware and configuration
+
+- Added a separate [GitHub Actions workflow](../.github/workflows/docs-consistency.yml) for PRs targeting `main`. It runs offline fixtures before comparing the merge base with the exact PR head. Documentation, test and CI changes alone are out of scope.
+- D01 and D02 warn when Next Steps or Changelog lacks a content update. D03 checks for a new `## YYYY-MM-DD` heading with a summary. Multiple entries can share a date. Whitespace-only changes do not count.
+- D04, D05 and D06 suggest reviewing build notes, MQTT topics and architecture or decisions when relevant files change. Warnings and notices are informational. Fixture failures and comparison errors fail the optional job. Reviewers still need to check accuracy.
+- On PAWZ_LTP, 28/28 Python fixtures passed, including PR #9's two-commit history. Local YAML, workflow configuration and Bash syntax checks passed. Hosted execution was pending when the checker was added. The existing 41 Windows host checks are unchanged. Live MQTT reconnect, Mycodo receipt after reconnect, integrated microSD testing and laptop CSV readback remain deferred.
+
 ## 2026-12-18 — Verify hosted Windows host tests
 
 - Verified the first automatic [GitHub Actions run 50292712728](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50292712728), attempt 1, for PR #12 head `59cbb57b4d9f39f2706d3ab81b6dcdc22d160434`. The temporary PR merge checkout had the same file tree as that head.

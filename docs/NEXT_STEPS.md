@@ -11,7 +11,10 @@
 - [x] Documented the complete [offline MSVC PowerShell recipe](BUILD_AND_FLASH_NOTES.md#run-the-offline-windows-host-tests), including fresh temporary output, optimized compiler flags, enabled assertions and failure checks. Documentation syntax review preserved the existing 41/41 evidence without rerunning tests.
 - [x] Added the [Windows host-test workflow](../.github/workflows/host-tests.yml) for pull requests targeting `main`. Windows Application Control blocked the first executable during local workflow validation. The earlier 41/41 result is from a separate local run.
 - [x] Verified the first [GitHub-hosted run](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50292712728) on `windows-2025` at PR #12 head `59cbb57b4d9f39f2706d3ab81b6dcdc22d160434`. MSVC `19.52.37032.0` passed 12/12 heartbeat checks, 19/19 UI checks and 10/10 MQTT session cases (41/41 total), with assertions enabled through `/UNDEBUG`, all three exits zero and zero compiler warnings. This hosted result is separate from the earlier local run and does not validate live hardware or Mycodo receipt.
-- [ ] Review PR #12 after the documentation follow-up passes its automatic hosted run. Merging requires separate authorization.
+- [x] [PR #12](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/12) merged at `21a27c8`. Its [final Windows run](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50294204315) passed all 41 offline checks with zero warnings.
+- [x] Implemented the [advisory documentation check](../.github/workflows/docs-consistency.yml) locally. The [checker](../tools/check_docs.py) compares the full PR from the merge base to the event head. All 28 [offline fixtures](../tests/test_check_docs.py) passed.
+- [x] Verified PR #13's first hosted runs at head `fa32f99e9eb5cf93fc1c451670f8b5ddc4d22025`. [Documentation CI](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50312379743) passed 28/28 fixtures before reporting “Out of scope”, with no evaluation errors. [Windows CI](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50312379283) passed 41/41 checks using MSVC `19.52.37032.0`, assertions enabled and zero compiler warnings.
+- [ ] Complete PR #13 review after the documentation follow-up passes both automatic jobs. Keep the documentation checker advisory and optional. Review false positives before considering enforcement.
 - [ ] Integrated microSD board validation: deferred. Resume only in an explicitly authorized maintenance session with a card-preservation plan, verified compatible image and rollback. Confirm four synchronized rows, successful cleanup, independent Mycodo timestamps and heartbeat continuity.
 - [ ] Laptop CSV readback: deferred at owner's direction.
 - [ ] End-to-end MQTT reconnect remains unverified. In a separately approved live session, keep Wi-Fi and board power on through an MQTT disconnect and reconnect. Confirm the old heartbeat age clears and only a successful new heartbeat restores Recent. Waiting can be brief because the board publishes immediately on connect. Independently confirm two increasing uptime readings saved by Mycodo about 30 seconds apart. The earlier power-cycle test covered a different failure.
@@ -54,7 +57,7 @@ use current GitHub refs for the final feature/reconciliation branch SHAs.
       Phase One stays on `mycodo/remote/{node_id}/...` under approval B.
 - [ ] Confirm the printed physical board vendor/model before reconciling KLAYERS versus
       Waveshare naming; keep the functional HMI name and `remote-node-01` unchanged.
-- [ ] Implement CI documentation checks with full-PR-diff coverage.
+- [x] Implemented full-PR documentation checks locally. Hosted verification remains open in the current checkpoints.
 - [ ] Design/validate HMI outbound requests and each actuator interface before real control.
 
 ## Implementation backlog
