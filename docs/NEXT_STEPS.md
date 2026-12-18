@@ -7,9 +7,10 @@
 - [x] Isolated public OFF and ON builds passed with ESP-IDF 5.5.4 (1,935 and 1,936 steps).
 - [x] Private ON image from the exact merged baseline built and verified; not flashed.
 - [x] Standalone application boot metadata reconciled; protected rollback archive recovery verified.
+- [x] Offline MQTT reconnect tests passed on Windows with MSVC C11 and assertions enabled. All 10 session cases, 12 heartbeat checks and 19 UI checks passed with zero failures and zero compiler warnings. See the [run details](CHANGELOG.md#2026-12-18--test-mqtt-session-freshness-offline).
 - [ ] Integrated microSD board validation: deferred. Resume only in an explicitly authorized maintenance session with a card-preservation plan, verified compatible image and rollback. Confirm four synchronized rows, successful cleanup, independent Mycodo timestamps and heartbeat continuity.
 - [ ] Laptop CSV readback: deferred at owner's direction.
-- [ ] End-to-end MQTT reconnect: separate test of new-session freshness and independent saved Mycodo readings. Do not equate the prior power-cycle test with this test.
+- [ ] End-to-end MQTT reconnect remains unverified. In a separately approved live session, keep Wi-Fi and board power on through an MQTT disconnect and reconnect. Confirm the old heartbeat age clears and only a successful new heartbeat restores Recent. Waiting can be brief because the board publishes immediately on connect. Independently confirm two increasing uptime readings saved by Mycodo about 30 seconds apart. The earlier power-cycle test covered a different failure.
 - [ ] Consider documenting the fixed 90-second freshness threshold in configuration help and making the generic MQTT Failed label more informative without revealing network details.
 - [ ] Later: real sensor drivers and safe actuator integration remain separate design/validation milestones.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 — Test MQTT session freshness offline
+
+- Added [10 offline session cases](../tests/mqtt_session_test.c) using the actual MQTT manager and application state from `1c8168f`. Host substitutes provide fake time, publish results and events. Firmware and existing tests are unchanged.
+- Checked manager and synchronized application state after disconnect, error, reconnect, failed publishes and late returns from the old session. Verified that a QoS 0 return of zero can restore Recent in the current session and that `MQTT_EVENT_PUBLISHED` leaves Waiting and Stale unchanged.
+- Verified Recent at 89,999,999 microseconds since the last successful heartbeat, Stale at 90,000,000 and 90,000,001, and recovery on a new success.
+- On PAWZ_LTP, MSVC 19.51.36260.0 x64 passed 12/12 heartbeat checks, 19/19 UI checks and 10/10 session cases with zero failures and zero compiler warnings. Each suite compiled separately in a fresh temporary output directory using `/TC /std:c11 /utf-8 /W4 /UNDEBUG /O2 /MD /Imain`. Only the session suite used `/Itests\host_stubs`. Windows Application Control blocked earlier default and Debug session executables before any cases ran.
+- This run checks local publish results with simulated events. Live MQTT reconnect, board timing and independent confirmation of saved Mycodo readings remain open.
+
 ## 2026-12-18 — Refresh README and merged project status
 
 - Reframed the README around implemented capabilities, Pi/Mycodo architecture, verified bench evidence and current limitations.
