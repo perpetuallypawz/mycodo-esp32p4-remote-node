@@ -2,6 +2,66 @@
 
 This file collects beginner-friendly build, flash, and serial monitor notes for future sessions.
 
+## Run the offline Windows host tests
+
+These tests compile and run Windows programs using MSVC C11. The MQTT session
+harness includes the actual MQTT manager and application-state implementation.
+Its SDK substitutes provide fake time, programmable publish results and
+deterministic events. All three suites run offline with public dummy settings.
+This procedure performs no firmware build, board access or live reconnect test.
+
+Open the installed **x64 Developer PowerShell for Visual Studio** with the C++
+build tools available, then navigate to this repository's root. This supplies
+the compiler environment used in the successful run without depending on a
+particular Visual Studio installation path. No ESP-IDF environment is required.
+
+Paste the complete block below. It uses the recorded successful compilation
+and execution commands. Each invocation creates a fresh, uniquely named output
+directory under the current user's temporary directory, outside the checkout.
+The compiler and test processes are checked for failure before continuing.
+PowerShell stops on a launch error as well.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$repoRoot = (Get-Location).Path
+$compiler = Get-Command cl.exe -ErrorAction Stop
+$compiler.FileVersionInfo.FileVersion
+$testOutput = Join-Path $env:TEMP ('mycodo-mqtt-host-' + [guid]::NewGuid().ToString('N'))
+New-Item -Path $testOutput -ItemType Directory -ErrorAction Stop | Select-Object -ExpandProperty FullName
+foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session') {
+    $options = @('/nologo','/TC','/std:c11','/utf-8','/W4','/UNDEBUG','/O2','/MD','/Imain')
+    if ($suite -eq 'mqtt_session') { $options += '/Itests\host_stubs' }
+    & cl.exe @options "/Fo$testOutput\$suite.obj" "/Fe$testOutput\$suite.exe" "tests\$($suite)_test.c"
+    if ($LASTEXITCODE -ne 0) {throw "Compilation failed for $suite"}
+    & "$testOutput\$suite.exe"
+    if ($LASTEXITCODE -ne 0) {throw "Regression or execution failure in $suite (exit $LASTEXITCODE)"}
+    Write-Output "$suite exit 0"
+}
+```
+
+The `/O2 /MD` options select the optimized host build used in the successful
+run. `/W4` enables compiler warnings and `/UNDEBUG` keeps assertions enabled.
+Only the MQTT session suite receives the host-substitute include directory.
+Do not compile `app_state.c` or `mqtt_manager.c` separately for that suite
+because the harness already includes them.
+
+The recorded December 18, 2026 run on PAWZ_LTP used MSVC 19.51.36260.0 x64.
+It passed all 12 heartbeat checks, 19 UI checks and 10 session cases, for
+41/41 total with zero failures and zero compiler warnings. This documentation
+addition preserves that evidence. The recipe was syntax-checked without
+compiling or rerunning the tests.
+
+Windows Application Control blocked earlier default and Debug session
+executables before they ran. The optimized run succeeded with Windows security
+settings unchanged. If Windows blocks a future run, stop and report the block.
+Never disable or weaken Application Control, antivirus, execution policy or
+other Windows security controls to run these tests.
+
+The deterministic substitutes do not establish real ESP32 scheduling,
+end-to-end MQTT reconnect or Mycodo receipt. A successful local QoS 0 publish
+return records local publication evidence. Separate live acceptance must
+independently confirm Mycodo's saved readings.
+
 ## Build the optional microSD test
 
 The default build leaves out the CSV worker. The ON build includes a test

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Document the offline MSVC test recipe
+
+- Added the complete three-suite PowerShell recipe to [Build and Flash Notes](BUILD_AND_FLASH_NOTES.md#run-the-offline-windows-host-tests), using the recorded successful MSVC commands and portable temporary paths.
+- Documented the x64 Developer PowerShell prerequisite, fresh output directory, optimized build, enabled assertions and failure checks. Windows security controls must remain enabled.
+- Checked PowerShell syntax and the documentation diff without running the recipe. Retained the existing 41/41 passing results and zero compiler warnings. Real ESP32 scheduling, live reconnect and independent Mycodo receipt remain unverified.
+
 ## 2026-12-18 — Test MQTT session freshness offline
 
 - Added [10 offline session cases](../tests/mqtt_session_test.c) using the actual MQTT manager and application state from `1c8168f`. Host substitutes provide fake time, publish results and events. Firmware and existing tests are unchanged.
