@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Refresh README and merged project status
+
+- Reframed the README around implemented capabilities, Pi/Mycodo architecture, verified bench evidence and current limitations.
+- Recorded PR #8 and #9 merges, the isolated OFF/ON build results and the private opt-in build validation without publishing private artifacts or configuration.
+- Distinguished earlier standalone storage success from deferred integrated hardware validation; kept reconnect and CSV readback separate.
+- Corrected outdated MQTT branch guidance and reconciled current next steps. Documentation only; no firmware, settings or hardware changes.
+
 ## 2026-12-17 — Document the optional microSD bench test
 
 - Recorded the isolated ESP-IDF 5.5.4 PowerShell builds for `ebcb7ed`. Both

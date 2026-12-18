@@ -1,364 +1,136 @@
-# mycodo-esp32-p4-wifi6-touch-lcd-7b-remote-node
+# Mycodo ESP32-P4 Remote HMI Node
 
-Beginner-friendly ESP-IDF firmware scaffold for a Waveshare ESP32-P4-WIFI6-Touch-LCD-7B board that will eventually act as a remote node for a Raspberry Pi 4B running Mycodo.
+An ESP-IDF firmware project for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-7B**, designed as a remote touchscreen node for a Raspberry Pi 4B running Mycodo and Mosquitto. The project is moving from a working monitoring prototype toward environmental sensing and safe automation.
 
-This repo now includes the first real display milestone, an early Wi-Fi station milestone, and a first MQTT manager milestone, but it does not contain real sensors or output-control logic yet.
+**Status as of December 18, 2026:** Wi-Fi, MQTT heartbeat delivery and read-only LCD status are implemented. [PR #8](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/8) and [PR #9](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/9) are merged. The optional microSD bench test is available in source, **disabled by default**. The integrated firmware has not been tested on the board.
 
-## Verified hardware demo: ESP32 heartbeat to Mycodo
+## What works today
 
-**Bench test passed December 4, 2026 (Arizona time).** The Waveshare ESP32-P4 sent uptime heartbeats over Wi-Fi and MQTT to a Raspberry Pi 4B, and Mycodo saved them. The heartbeat reports device health, not environmental conditions.
+| Capability | Evidence and status |
+| --- | --- |
+| 7-inch LCD and touch initialization | Boot/display milestone verified on physical hardware; read-only status screen implemented. No interactive controls yet. |
+| Hosted Wi-Fi | ESP32-C6 companion over SDIO; connection demonstrated on the privately configured bench. |
+| MQTT | Status, uptime heartbeat, placeholder telemetry and simulated command acknowledgements implemented. |
+| Mycodo logging | Fresh ESP32 uptime readings independently confirmed in the Mycodo database on the December 4–5 bench. |
+| Heartbeat freshness | LCD shows Wi-Fi, MQTT, uptime and local heartbeat age; goes Stale at 90 seconds. New MQTT sessions clear prior age. |
+| Optional microSD bench | Earlier standalone app saved four uptime rows and unmounted; integrated PR #9 passed both build modes, but has not run on the board. |
+| Environmental sensor drivers, real output control, continuous CSV logging | Not implemented in this ESP32 firmware. |
 
-### Repeat the demo on an already commissioned bench setup
+<a id="3-raspberry-pi-4b--mycodo-connection-overview"></a>
 
-1. On the touchscreen, confirm Wi-Fi and MQTT say **Connected** and Heartbeat says **Recent**. With no sensor wired, the screen should say **Sensor not connected**.
-2. In Mycodo, open **Live Measurements** and find the bench heartbeat input (named **Bench - ESP32 Heartbeat** in the tested setup). Note its uptime and timestamp.
-3. Wait for a new reading. Two periodic readings should have increasing uptime and saved timestamps about 30 seconds apart. The LCD measures when the board last queued a heartbeat; Mycodo shows it was saved.
-4. Share the recorded result instead of stopping the live demo: the LCD displayed **Recent -> Stale -> Recent** during a controlled two-minute heartbeat pause with Wi-Fi and MQTT still connected. After restoring normal firmware, Mycodo saved two fresh periodic readings 30 seconds apart.
-
-**Scope:** This was verified on a privately configured bench build, not a fresh checkout of main. The committed defaults use placeholders. Environmental sensing is deferred, and this demo exercises no actuator controls.
-
-## 1. What This Firmware Does
-
-This project is intended to become firmware for an ESP32-P4-C6 remote node. In the finished firmware, the board should:
-
-- Show a basic boot/status screen on the Waveshare 7-inch display using the board BSP and LVGL.
-- Read sensor values from hardware connected to the ESP32-P4-C6 board.
-- Send telemetry to Mycodo through MQTT.
-- Receive MQTT commands from Mycodo.
-- Control local outputs such as fans, relays, lights, or other safe low-voltage devices.
-- Show useful status information on the Waveshare touch LCD.
-- Store non-secret local settings in flash memory.
-- Keep safety logic separate from normal control logic.
-
-Right now, the code provides a working boot/status screen, Wi-Fi station initialization,
-and an MQTT manager with stub-only commands. Real sensors and outputs remain placeholders.
-
-## 2. What This Firmware Does NOT Do
-
-This scaffold does not yet:
-
-- Connect to a real Wi-Fi network or MQTT broker by default. The committed defaults are safe placeholders only.
-- Read real sensors.
-- Control real outputs.
-- Provide interactive touch controls beyond the basic boot/status screen.
-- Store editable runtime configuration in NVS.
-- Include real Wi-Fi passwords, MQTT passwords, tokens, or private credentials.
-
-Do not wire high-voltage equipment directly to the ESP32-P4 board. Use proper relay modules, fuses, enclosures, and isolation hardware.
-
-## 3. Raspberry Pi 4B + Mycodo Connection Overview
-
-The planned system looks like this:
+## Raspberry Pi 4B + Mycodo connection overview
 
 ```text
-Sensors / outputs
-      |
-      v
-Waveshare ESP32-P4-WIFI6-Touch-LCD-7B
-      |
-      | Wi-Fi + MQTT
-      v
-Raspberry Pi 4B
-      |
-      | Mosquitto MQTT broker + Mycodo
-      v
-Mycodo dashboards, logs, alarms, and control logic
+Waveshare ESP32-P4 touchscreen
+  LCD status | uptime | hosted ESP32-C6 Wi-Fi
+                    |
+                    | MQTT (local network)
+                    v
+Raspberry Pi 4B: Mosquitto + Mycodo
+  Measurement database | dashboards | automation engine
 ```
 
-Current MQTT topic shape:
+Mycodo belongs on the Raspberry Pi, **not on the ESP32**. The Pi stores confirmed measurements in its database; the ESP32 is a remote display and future sensing/control node. Separate Pi-hosted or cloud-connected sensor integrations may feed Mycodo without using this ESP32 firmware. Their deployment scripts, private server configuration and live dashboards are not distributed by this repository.
 
-- The ESP32-P4 publishes to topics such as `mycodo/remote/remote-node-01/status`, `mycodo/remote/remote-node-01/heartbeat`, and `mycodo/remote/remote-node-01/telemetry`.
-- Mycodo or another controller publishes commands to topics such as `mycodo/remote/remote-node-01/cmd/#`, `mycodo/remote/remote-node-01/config/#`, and `mycodo/remote/remote-node-01/control/#`.
-- The current MQTT manager logs inbound messages and publishes a safe stub acknowledgement event instead of executing real controls.
+| Hardware / software | Baseline |
+| --- | --- |
+| Target | ESP32-P4; documented bench silicon v1.3 |
+| Display | Waveshare 7B, 1024 × 600, MIPI DSI, LVGL |
+| Wireless | ESP32-C6 via ESP-HOSTED / Wi-Fi Remote, 4-bit SDIO |
+| Flash | 32 MB; single factory application partition at `0x10000`, size `0x1FF0000` |
+| Build toolchain | ESP-IDF 5.5.4; managed dependencies pinned by [dependencies.lock](dependencies.lock) |
+| Server | Raspberry Pi 4B; Mycodo and local Mosquitto |
 
-See [config/mqtt_topics.md](config/mqtt_topics.md) and [docs/mycodo_mqtt_setup.md](docs/mycodo_mqtt_setup.md).
+See [Architecture](docs/ARCHITECTURE.md) and [Mycodo MQTT Setup](docs/mycodo_mqtt_setup.md) for the roles and commissioning procedure.
 
-## Repository Scaffold Verification
+## Verified milestones
 
-The scaffold is complete and organized in a way that makes later follow-up changes easier to keep focused.
+| Date (Arizona) | Milestone |
+| --- | --- |
+| Dec. 4 | Privately configured board published periodic uptimes approximately 30 seconds apart; Mycodo saved them. Separate board-power and LCD heartbeat-pause tests recovered from stale readings. |
+| Dec. 5 | Earlier private PR #8 app-only flash showed connected Wi-Fi/MQTT and Recent heartbeat; Mycodo saved two fresh readings 30 seconds apart. A separate standalone microSD app subsequently saved four uptime rows and unmounted cleanly. Owner confirmed no-card boot. |
+| Dec. 15 | Public-placeholder LCD candidate: 1,935 build steps passed, along with 12 heartbeat, 19 status and eight static LCD checks. This image was never flashed. A fresh heartbeat-suite repeat on the published PR #8 head was not run. |
+| Dec. 17 | PR #8 merged at [210b63a](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/commit/210b63a796407296d2249f0b6a322c55f2350f17). |
+| Dec. 17 | PR #9 merged at [ca4a901](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/commit/ca4a901602699dbf8fb9a9e3bb6f3e9718efb4c7). Both public build modes passed (1,935 OFF; 1,936 ON). A private ON build from the merged baseline also passed 1,936 steps; not flashed. |
 
-### Folders
+These are dated bench and build results, not a claim that the current checkout is commissioned on hardware. See [Project State](docs/PROJECT_STATE.md) for the evidence and [Changelog](docs/CHANGELOG.md) for history.
 
-- `main/`: firmware source code, split by responsibility.
-- `config/`: safe example configuration and topic planning files.
-- `docs/`: project memory, setup notes, architecture, safety notes, and milestone tracking.
-- `examples/`: sample MQTT payloads for later testing with Mosquitto and Mycodo.
+### Repeat the read-only heartbeat demo
 
-### Root Files
+On an already commissioned bench system:
 
-- `README.md`: beginner-friendly overview, setup guide, and scaffold map.
-- `.gitignore`: ignores ESP-IDF build output and private local config files.
-- `CMakeLists.txt`: top-level ESP-IDF project entry.
-- `sdkconfig.defaults`: default target and build settings for new local builds.
-- `idf_component.yml`: repo-level note explaining managed-component setup.
-- `AGENTS.md`: repo-specific instructions for future Codex sessions.
+1. On the LCD, look for Wi-Fi and MQTT **Connected**, and Heartbeat **Recent**.
+2. In Mycodo, open **Live Measurements** and locate the bench ESP32 heartbeat input.
+3. Observe two increasing uptime readings with fresh saved timestamps approximately 30 seconds apart.
+4. Keep board-side queueing separate from database receipt; no interruption or hardware reset is required to demonstrate normal logging.
 
-### Main Firmware Files
+**Last queued** means the time since a successful local QoS 0 heartbeat publish call in the current MQTT session. It is not a broker acknowledgement or database receipt. A 90-second threshold classifies Stale; the display updates on the next refresh. The default heartbeat interval is 30 seconds. Configuring intervals at or above the threshold can produce Stale during normal operation. End-to-end reconnect validation is still outstanding.
 
-- `main/CMakeLists.txt`: registers the main firmware component.
-- `main/idf_component.yml`: managed dependencies for the firmware component, including the Waveshare 7B BSP.
-- `main/main.c`: starts each manager and runs the main loop.
-- `main/app_config.h`: safe compile-time constants such as node ID and display defaults.
-- `main/app_state.h` and `main/app_state.c`: shared runtime state used by the managers.
-- `main/ui_manager.h` and `main/ui_manager.c`: boot screen and later touchscreen UI logic.
-- `main/mqtt_manager.h` and `main/mqtt_manager.c`: MQTT client setup, topic subscriptions, heartbeat/status publishes, and stub-only command acknowledgements.
-- `main/sensor_manager.h` and `main/sensor_manager.c`: future sensor reads and telemetry data preparation.
-- `main/control_manager.h` and `main/control_manager.c`: future output-control behavior.
-- `main/storage_manager.h` and `main/storage_manager.c`: future non-secret local settings storage.
-- `main/safety_manager.h` and `main/safety_manager.c`: future fail-safe rules and safety checks.
-- `main/log_manager.h` and `main/log_manager.c`: startup logging and later structured logs.
+**Sensor not connected** is a placeholder, not a hardware detection result.
 
-### Config, Docs, And Examples
+## MQTT interface
 
-- `config/example_config.json`: safe placeholder settings with no real credentials.
-- `config/mqtt_topics.md`: planned topic names and directions.
-- `docs/PROJECT_CONTEXT.md`: plain-English project summary and current milestone state.
-- `docs/ARCHITECTURE.md`: system architecture, UI plan, and module map.
-- `docs/DECISIONS.md`: technical decisions and why they were made.
-- `docs/NEXT_STEPS.md`: beginner-friendly milestone checklist.
-- `docs/CHANGELOG.md`: project change history.
-- `docs/BUILD_AND_FLASH_NOTES.md`: build, flash, and monitor notes.
-- `docs/first_flash_checklist.md`: hardware-safe first flash checklist.
-- `docs/hardware_safety_notes.md`: wiring and output safety reminders.
-- `docs/mycodo_mqtt_setup.md`: MQTT integration planning for the Raspberry Pi and Mycodo.
-- `examples/sample_mqtt_messages/telemetry_example.json`: example telemetry payload.
-- `examples/sample_mqtt_messages/fan_command_example.json`: example command payload.
-- `examples/sample_mqtt_messages/control_ack_example.json`: example acknowledgement payload.
+Phase One uses the local broker and the stable node ID `remote-node-01`. Configure the root as `mycodo/remote`; the firmware appends the node ID.
 
-## 4. Install ESP-IDF
+| Topic suffix (under `mycodo/remote/remote-node-01/`) | Purpose |
+| --- | --- |
+| `status` | Connection status / retained Last Will (QoS 1) |
+| `heartbeat` | Uptime / device health (QoS 0, 30 s default) |
+| `telemetry` | Placeholder sensor values (QoS 0) |
+| `event` | Simulation-only acknowledgement (QoS 0) |
+| `log` | Optional diagnostic messages (QoS 0) |
+| `cmd/#`, `config/#`, `control/#` | Incoming topics; no real actuator execution |
 
-ESP-IDF is Espressif's official development framework for ESP32 chips.
+See [MQTT topics](config/mqtt_topics.md), [example payloads](examples/sample_mqtt_messages) and [Mycodo MQTT setup](docs/mycodo_mqtt_setup.md). The current MQTT transport is plain TCP for a trusted local network only; do not expose the broker directly to the internet. Validate account authentication, anonymous denial and topic permissions before commissioning a new node.
 
-Use Espressif's current installation guide for your operating system:
+## Build the firmware
 
-- Windows: https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/get-started/windows-setup.html
-- macOS and Linux: https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/get-started/index.html
+1. Install and activate [ESP-IDF 5.5.4 for ESP32-P4](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32p4/get-started/index.html).
+2. Start in a fresh checkout of the intended commit. Verify the target is `esp32p4`, the ESP-IDF version and the dependency lockfile. [sdkconfig.defaults](sdkconfig.defaults) supplies the board-tested defaults; don't overwrite a working local configuration.
+3. Follow the [isolated build recipe](docs/BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test). A public-placeholder build is the safe first check; it does not require a connected board.
 
-On Windows, the beginner-friendly path is usually the ESP-IDF Tools Installer. After installing, open the "ESP-IDF Command Prompt" or "ESP-IDF PowerShell" from the Start menu.
+### Optional four-row microSD CSV bench
 
-## 5. Set The ESP-IDF Target To esp32p4
+The normal build intentionally excludes the CSV worker, startup hooks and five direct bench dependencies. The explicit opt-in build records queued-heartbeat uptime (milliseconds), skipping the first observation and rejecting duplicate millisecond values. It creates a new file without overwriting, syncs each row, closes and unmounts only after a successful mount. It never automatically formats, remounts or retries. An interrupted run may leave a partial file. UTC is blank because the bench does not establish a trusted UTC clock; `mycodo_saved` stays `unverified`.
 
-From the repository root:
+| Mode | Build configuration | Verified result |
+| --- | --- | --- |
+| OFF (default) | Clear the environment variable, omit the CMake option, fresh directory | 1,935/1,935 steps; worker absent |
+| ON (opt-in) | Set `$env:MYCODO_BENCH_SD_CSV = 'ON'` and pass `-D MYCODO_BENCH_SD_CSV=ON` | 1,936/1,936 steps; worker and hooks linked |
 
-```powershell
-idf.py set-target esp32p4
-```
+ESP-IDF 5.5.4 resolves dependencies in a separate CMake process. The CMake option and environment must agree. Use separate fresh build directories and the full [documented PowerShell recipes](docs/BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test), including separate sdkconfig files. This is a bounded test, **not** continuous environmental logging.
 
-This project also includes [sdkconfig.defaults](sdkconfig.defaults), which sets the intended target to `esp32p4` for future builds.
+### Configure a private bench build
 
-## 6. Build The Project
+Use `idf.py menuconfig` in the intended local checkout and select **Mycodo Remote Node Configuration**. Use validated Wi-Fi and MQTT settings, the existing node identity, topic root `mycodo/remote` and 30-second heartbeat. Keep real settings in ignored local `sdkconfig`; do not publish configuration, logs or privately built binaries. Public defaults contain placeholders and do not connect to a real network.
 
-From the repository root:
+### Flash or monitor only in a planned hardware session
 
-```powershell
-idf.py build
-```
+Building does not flash the board. Confirm the board/port, current image, compatible partition layout, verified rollback artifact and card-preservation plan before authorizing any flash. Opening a USB-to-UART monitor can change reset/boot control signals; even a no-reset option does not guarantee passive operation. Do not remove a powered card, erase flash, or automatically format storage. Follow [Build and Flash Notes](docs/BUILD_AND_FLASH_NOTES.md) and [First Flash Checklist](docs/first_flash_checklist.md) for the approved maintenance procedure. The current integrated hardware test remains deferred; no new firmware deployment is implied by this README.
 
-This first scaffold is meant to be simple and readable. If the build fails later, the most common causes are:
+## Repository map
 
-- ESP-IDF is not installed or not activated in the current terminal.
-- The target was not set to `esp32p4`.
-- A future dependency was added but not installed.
-- A board-specific display, touch, Wi-Fi, or partition-table setting has not been added yet.
+| Location | Purpose |
+| --- | --- |
+| [main/](main/) | Modular C firmware: UI, Wi-Fi, MQTT, application state and optional SD worker; sensor/control/storage/safety managers retain planned or stub responsibilities. |
+| [config/](config/) | Public example configuration and MQTT topic contract. |
+| [examples/](examples/) | Example MQTT messages. |
+| [tests/](tests/) | Host checks of heartbeat and UI logic. |
+| [sdkconfig.defaults](sdkconfig.defaults), [partitions.csv](partitions.csv), [dependencies.lock](dependencies.lock) | Board defaults, flash layout and locked build dependencies. |
+| [docs/](docs/) | Setup, architecture, milestone evidence, decisions, build and recovery guidance. |
 
-## 7. Flash The Waveshare Board
+## Where to go next
 
-Connect the Waveshare ESP32-P4 board to your computer with USB. Then run:
+- [Project State](docs/PROJECT_STATE.md): current source and validation boundaries.
+- [Project Context](docs/PROJECT_CONTEXT.md) and [Architecture](docs/ARCHITECTURE.md): system design and historical context.
+- [Mycodo MQTT Setup](docs/mycodo_mqtt_setup.md): Pi-side discovery and commissioning.
+- [Decisions](docs/DECISIONS.md) and [Reconciliation Audit](docs/RECONCILIATION_AUDIT.md): approved design choices and historical conflicts.
+- [Next Steps](docs/NEXT_STEPS.md): current work and deferred milestones.
+- [Changelog](docs/CHANGELOG.md): dated changes.
+- [Hardware Safety](docs/hardware_safety_notes.md): wiring and output precautions.
+- [AGENTS.md](AGENTS.md): development and documentation workflow.
 
-```powershell
-idf.py -p COM_PORT flash
-```
+Next milestones are independent of each other: verify end-to-end MQTT reconnect behavior; plan integrated microSD hardware validation only in a separately approved maintenance session; keep laptop CSV readback deferred until requested; then design real sensor integration and safe actuator control. No stub acknowledgements or queued heartbeat prove physical control or saved sensor data.
 
-Replace `COM_PORT` with the port shown on your machine, for example:
+Do not connect mains voltage directly to ESP32 GPIO. Use correctly rated and isolated hardware and a separately reviewed fail-safe design.
 
-```powershell
-idf.py -p COM5 flash
-```
-
-On macOS or Linux, the port may look like `/dev/ttyUSB0`, `/dev/ttyACM0`, or a similar name.
-
-## 8. Monitor Serial Logs
-
-After flashing, monitor logs with:
-
-```powershell
-idf.py -p COM_PORT monitor
-```
-
-You can usually exit the monitor with:
-
-```text
-Ctrl+]
-```
-
-## 9. Test MQTT With Mosquitto
-
-Read [the setup notes](docs/mycodo_mqtt_setup.md) before running broker tests. Approved
-security targets are HMI `esp32_node01`, Mycodo `mycodo_app`, diagnostics `mqtt_test`,
-password database `/etc/mosquitto/mycodo.passwd` and ACL `/etc/mosquitto/mycodo.acl`.
-These targets are not evidence of installed accounts. Inspect the Pi configuration first,
-then prepare and validate its security configuration before the board test.
-
-Use the validated `mqtt_test` identity and a supported protected client configuration
-for CLI tests; do not put literal passwords in commands. Observe three fresh periodic
-heartbeats on `mycodo/remote/remote-node-01/heartbeat`. A permitted test command
-on `mycodo/remote/remote-node-01/cmd/test` should produce a simulation-only event.
-Test allowed login, anonymous denial and unauthorized-topic denial separately.
-No stub acknowledgement proves physical actuator operation.
-
-See [examples/sample_mqtt_messages](examples/sample_mqtt_messages) for payload examples.
-
-## 10. Safely Edit Wi-Fi And MQTT Settings
-
-Do not put real secrets in source files.
-
-Current Wi-Fi milestone behavior:
-
-- The committed project defaults use safe placeholder Wi-Fi credentials.
-- The current firmware reads Wi-Fi settings from local `sdkconfig` values produced by `idf.py menuconfig`.
-- `sdkconfig` is already ignored by Git, so it is the safest current place to keep real Wi-Fi credentials for local builds.
-- `config/local_config.json` is still only a planning file right now. The current firmware does not read Wi-Fi credentials from that JSON file yet.
-
-Current MQTT milestone behavior:
-
-- The committed project defaults also use a safe placeholder MQTT broker host: `CHANGE_ME_MQTT_HOST`.
-- The current firmware reads MQTT broker settings from local `sdkconfig` values produced by `idf.py menuconfig`.
-- If Wi-Fi does not connect, MQTT does not start.
-- If Wi-Fi connects but the broker host is still the placeholder value, the MQTT manager logs a warning and stays in a safe stub state.
-- Inbound MQTT command/config/control topics are logged and acknowledged with a stub event only. No real controls are executed yet.
-
-Safe files to commit:
-
-- [config/example_config.json](config/example_config.json)
-- [config/mqtt_topics.md](config/mqtt_topics.md)
-- Documentation files
-- Source code with placeholder values
-
-Files that should stay private:
-
-- `sdkconfig`
-- `config/local_config.json`
-- `config/secrets.json`
-- `.env`
-- Any file containing real Wi-Fi passwords, MQTT passwords, API tokens, or private keys
-
-Recommended local workflow for real Wi-Fi credentials:
-
-```powershell
-idf.py menuconfig
-```
-
-Then go to:
-
-```text
-Mycodo Remote Node Configuration
-```
-
-Set:
-
-- `Wi-Fi SSID`
-- `Wi-Fi password`
-- `Wi-Fi maximum retry count` if you want a different retry limit
-- `MQTT broker host or IP`
-- `MQTT broker port`
-- `MQTT username`: approved target `esp32_node01` after broker validation
-- `MQTT password`: private credential for the validated HMI account
-- `MQTT base topic root`: exactly `mycodo/remote` (node ID is appended)
-- `MQTT heartbeat interval`: 30 seconds for commissioning
-
-Then build and flash again:
-
-```powershell
-idf.py build
-idf.py -p COM3 flash
-```
-
-The [.gitignore](.gitignore) file is already set up to avoid committing `sdkconfig`, common private config files, build output, and temporary monitor logs.
-
-## 11. Troubleshooting
-
-### `idf.py` is not recognized
-
-ESP-IDF is not active in the current terminal. Open an ESP-IDF terminal or run the ESP-IDF export script for your shell.
-
-### The wrong chip target is selected
-
-Run:
-
-```powershell
-idf.py set-target esp32p4
-```
-
-Then build again:
-
-```powershell
-idf.py build
-```
-
-### The serial port is missing
-
-Try a different USB cable, confirm the board is powered, and check Device Manager on Windows or `/dev` devices on macOS/Linux.
-
-### MQTT messages do not appear
-
-Check:
-
-- The Raspberry Pi and ESP32-P4 are on the same network.
-- Mosquitto is running on the Pi.
-- The topic names match [config/mqtt_topics.md](config/mqtt_topics.md).
-- Firewall rules allow MQTT traffic on port `1883`.
-- Credentials are correct in your private local config file.
-
-### I changed something and got lost
-
-That is normal while learning firmware development. Ask about one file or one behavior at a time, for example:
-
-- "Explain `main/main.c` to me."
-- "Add Wi-Fi connection code next."
-- "Add a fake sensor reading so I can test MQTT."
-- "Help me flash this to my Waveshare board."
-
-## Repository Status
-
-This repo currently contains:
-
-- A beginner-friendly folder layout.
-- ESP-IDF CMake starter files.
-- Modular placeholder source files.
-- A real Waveshare BSP + LVGL boot screen milestone.
-- A hosted Wi-Fi station initialization milestone with safe placeholder defaults.
-- A first MQTT manager milestone with safe placeholder defaults and stub-only command acknowledgements.
-- Safe example configuration.
-- MQTT topic notes.
-- First-flash and safety docs.
-- Persistent project memory docs for future Codex sessions.
-- Dedicated build and flash notes.
-
-It does not yet contain real-sensor or real-output logic, and it does not commit real Wi-Fi or MQTT credentials.
-
-## Project Memory For Future Sessions
-
-Before future code edits, read:
-
-- [AGENTS.md](AGENTS.md)
-- [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md)
-- [docs/RECONCILIATION_AUDIT.md](docs/RECONCILIATION_AUDIT.md)
-- [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/DECISIONS.md](docs/DECISIONS.md)
-- [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md)
-- [docs/BUILD_AND_FLASH_NOTES.md](docs/BUILD_AND_FLASH_NOTES.md)
-
-After meaningful future edits, update:
-
-- [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md)
-- [docs/CHANGELOG.md](docs/CHANGELOG.md)
-
-Also update any relevant documentation when a meaningful code, configuration, wiring, architecture, build, or behavior change is made. The docs should let a future Codex session understand the project without relying on chat history.
-
-## Reconciled project entry point
-
-Read [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) first and use the review matrix in
-[docs/RECONCILIATION_AUDIT.md](docs/RECONCILIATION_AUDIT.md). The existing MQTT manager is implemented. Wi-Fi, MQTT, and Mycodo heartbeat logging were verified on the privately configured bench build, not on a fresh checkout of main. Real output control remains unverified.
-Approval A defines three account/file targets; approval B retains the Phase One topic tree.
-Follow the setup document for read-only discovery and authenticated commissioning.
