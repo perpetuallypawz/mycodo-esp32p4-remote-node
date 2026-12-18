@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-18 — Verify hosted Windows host tests
+
+- Verified the first automatic [GitHub Actions run 50292712728](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50292712728), attempt 1, for PR #12 head `59cbb57b4d9f39f2706d3ab81b6dcdc22d160434`. The temporary PR merge checkout had the same file tree as that head.
+- On `windows-2025`, MSVC `19.52.37032.0` passed 12/12 heartbeat checks, 19/19 UI checks and 10/10 MQTT session cases (41/41 total). All three executables exited zero, assertions were enabled through `/UNDEBUG`, and the logs contained zero compiler warnings.
+- This hosted evidence is separate from the earlier 41/41 local result and the blocked local workflow attempt. Real ESP32 scheduling, live MQTT reconnect and independent Mycodo receipt remain unverified. Integrated microSD board validation and laptop CSV readback remain deferred.
+
+## 2026-12-18 — Add offline Windows host-test CI
+
+- Added a [read-only GitHub Actions job](../.github/workflows/host-tests.yml) for pull requests targeting `main`. It uses the documented MSVC C11 flags with assertions enabled and writes temporary files outside the checkout.
+- Validated YAML and PowerShell syntax locally. On PAWZ_LTP, MSVC 19.51.36260.0 compiled the heartbeat suite, then Windows Application Control blocked its launch. The job stopped before any tests ran. Security settings were unchanged.
+- The earlier local run passed 41/41 with zero warnings. GitHub-hosted execution was unverified when the workflow was added. Offline tests cannot confirm ESP32 scheduling, live MQTT reconnect or readings saved by Mycodo.
+
 ## 2026-12-18 — Document the offline MSVC test recipe
 
 - Added the complete three-suite PowerShell recipe to [Build and Flash Notes](BUILD_AND_FLASH_NOTES.md#run-the-offline-windows-host-tests), using the recorded successful MSVC commands and portable temporary paths.
