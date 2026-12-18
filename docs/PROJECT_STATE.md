@@ -1,10 +1,16 @@
 # Project State
 
-## Local microSD follow-up (2026-12-17)
+## Current merged baseline (2026-12-18)
 
-Commit `ebcb7ed` on `codex/pr8-microsd-csv-bench` adds an optional microSD
-test to the local PR #8 candidate. Both [ESP-IDF 5.5.4 builds](BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test)
-passed with public placeholders. **This commit has never been tested on the board.**
+[PR #8](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/8) merged on December 17 at `210b63a796407296d2249f0b6a322c55f2350f17`.
+[PR #9](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/9) merged on December 17 at `ca4a901602699dbf8fb9a9e3bb6f3e9718efb4c7` (tree `8d51e2a85e828524394b83a63df119bd990815b3`). These are the verified integration milestones, not deployment claims. The current firmware source includes the MQTT manager, LCD freshness and the opt-in microSD worker.
+
+The private PR #9 ON image was built from the exact merged baseline with ESP-IDF 5.5.4, 1,936 steps passed, and image-header compatibility verified for the documented ESP32-P4 v1.3. It has not been flashed. A matching standalone rollback artifact and separate protected recovery backup were verified. Integrated board testing is deferred until a separate authorized maintenance session; current-boot card inactivity was not established. Laptop CSV readback and end-to-end MQTT reconnect validation remain separate deferred items.
+
+## Integrated microSD follow-up (2026-12-17)
+
+Commit `ebcb7ed` adds an optional microSD test, now merged via PR #9. Both [ESP-IDF 5.5.4 builds](BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test)
+passed with public placeholders. **The integrated firmware has never been tested on the board.**
 
 The default build omits the test. When enabled, it records the board's uptime
 in milliseconds when the board queues a heartbeat. It skips the first
@@ -13,13 +19,13 @@ row. It unmounts only after a successful mount. It never formats the card
 or logs continuously. Each row marks `mycodo_saved` as `unverified`. Check
 Mycodo's saved timestamps to confirm storage.
 
-## Local PR #8 review candidate (2026-12-15)
+## Historical PR #8 review candidate (2026-12-15)
 
 [PR #7](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/7)
 merged into `main` at `db98f7bf` on December 14, Arizona time. This local
 candidate keeps that README and combines the December 4 bench record with
 the LCD changes from [PR #8](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/8)
-at `8e9dbbe6`. The draft on GitHub still needs review and reconciliation.
+at `8e9dbbe6`. This describes the pre-merge candidate; PR #8 is now merged as noted above.
 
 The December 15 clean build, 31 host checks and eight static LCD checks
 passed locally with public defaults. No hardware was tested on December 15
@@ -45,9 +51,10 @@ Check Mycodo's saved timestamps to confirm database receipt.
 - **Standalone microSD test.** A separate test app replaced the PR #8
   app that evening. The owner confirmed four uptime rows, a clean unmount
   and a successful boot without a card. Laptop CSV readback remains deferred.
-  The bench records separately report continued Mycodo saves. A restore
-  image was available. These records do not establish that it was reapplied
-  or which image is installed today.
+  The bench records separately report continued Mycodo saves. A later
+  supervised December 16 normal startup matched the standalone app's
+  recorded build metadata and factory offset. This is boot identity evidence,
+  not a full flash readback or confirmation of current card inactivity.
 
 Sources for the December 4–5 tests include the owner's LCD confirmations,
 the dated Sparky bench records and Mycodo Project Bible v0.7 (December 14),
@@ -142,7 +149,7 @@ implemented display software use the Waveshare 7B BSP/name. Confirm the printed 
 board vendor/model before changing the canonical hardware label. The functional name
 `ESP32-P4 Remote HMI Node` and logical ID `remote-node-01` remain stable either way.
 
-For the LCD review, follow [Next Steps](NEXT_STEPS.md). For separate broker
+For current work and deferred validation, follow [Next Steps](NEXT_STEPS.md). For separate broker
 work, gather current read-only Pi evidence before planning any migration.
 See RECONCILIATION_AUDIT.md and DECISIONS.md. Do not re-ask A–K.
 

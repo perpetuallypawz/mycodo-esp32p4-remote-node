@@ -1,41 +1,24 @@
 # Next Steps
 
-## Review the LCD candidate (2026-12-15)
+## Current checkpoints (2026-12-18)
 
-- [x] Preserve the README and December 4 evidence from merged PR #7
-      (`main` at `db98f7bf`). Reconcile the three overlapping documents
-      locally with PR #8 (`8e9dbbe6`).
-- [x] Distinguish the December 5 placeholder build from the private app-only
-      flash, the owner-confirmed LCD and the two saved uptime samples.
-      See [Project State](PROJECT_STATE.md) for the timestamps and sources.
-- [x] Repeat the clean build from public defaults and run both host tests
-      and the original eight static LCD checks. See the [changelog](CHANGELOG.md)
-      for the December 15 results.
-- [ ] Review the local candidate against both GitHub tips. If either has
-      moved, compare the new changes before using this candidate. Keep
-      the firmware, tests and public defaults identical to the reviewed
-      PR #8 source and preserve the README from `main`.
-- [ ] Prepare a correction to the draft's original flash note. Obtain
-      approval before updating the remote branch or PR. Check GitHub's
-      merge status, reviews and checks again after any update.
-- [x] Compare PR #4's 20 hosted Wi-Fi settings with PR #8. All match.
-      Keep the October commissioning evidence separate when reviewing PR #4.
+- [x] PR #8 LCD status and local heartbeat freshness merged into main (`210b63a`).
+- [x] PR #9 bounded opt-in microSD CSV worker merged into main (`ca4a901`).
+- [x] Isolated public OFF and ON builds passed with ESP-IDF 5.5.4 (1,935 and 1,936 steps).
+- [x] Private ON image from the exact merged baseline built and verified; not flashed.
+- [x] Standalone application boot metadata reconciled; protected rollback archive recovery verified.
+- [ ] Integrated microSD board validation: deferred. Resume only in an explicitly authorized maintenance session with a card-preservation plan, verified compatible image and rollback. Confirm four synchronized rows, successful cleanup, independent Mycodo timestamps and heartbeat continuity.
+- [ ] Laptop CSV readback: deferred at owner's direction.
+- [ ] End-to-end MQTT reconnect: separate test of new-session freshness and independent saved Mycodo readings. Do not equate the prior power-cycle test with this test.
+- [ ] Consider documenting the fixed 90-second freshness threshold in configuration help and making the generic MQTT Failed label more informative without revealing network details.
+- [ ] Later: real sensor drivers and safe actuator integration remain separate design/validation milestones.
 
-## Separate bench follow-up
+The default build remains OFF for the microSD bench. No flashing, resetting, serial opening, card movement or live server changes are implied by documentation work.
 
-- [x] Record the owner's December 5 standalone app results. Four uptime rows,
-      clean unmount and boot without a card were confirmed.
-- [x] Verify [both public build modes](BUILD_AND_FLASH_NOTES.md#build-the-optional-microsd-test)
-      for local commit `ebcb7ed`. The integrated code remains untested on the board.
-- [ ] Review the microSD follow-up separately from the LCD candidate. Keep
-      laptop CSV readback deferred. If a board test is authorized later,
-      verify Mycodo saves independently using its stored timestamps.
+## Historical October reconciliation backlog
 
-Confirm the installed image before deciding whether a restore is needed.
-Any flash needs separate approval and a verified rollback image. Keep
-real sensors, continuous logging and output control outside this test.
-
-## Broker and project backlog from the October reconciliation
+These are the original audit checkpoints. Use the current checkpoints above first;
+inspect live configuration before any broker changes. Do not assume that a historical unchecked item requires reinstallation.
 
 The documentation below is based on MQTT implementation baseline
 `aa18533cb7caf94af830689c0b00e5ee548f8f8a`. Refresh remote refs before the next task.

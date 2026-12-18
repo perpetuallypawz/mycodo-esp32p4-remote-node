@@ -2,8 +2,10 @@
 
 ## Current implementation and source status
 
-Use PROJECT_STATE.md and RECONCILIATION_AUDIT.md first. MQTT is implemented on the
-audited feature/mqtt-manager branch, not main. Do not implement it again from S02.
+Use [PROJECT_STATE.md](PROJECT_STATE.md) for the current merged baseline and
+[RECONCILIATION_AUDIT.md](RECONCILIATION_AUDIT.md) for historical decisions.
+The MQTT manager is implemented in main, along with the merged LCD freshness
+and optional microSD bench features. Do not reimplement the manager from an older setup plan.
 Source-confirmed root: `mycodo/remote`; expanded heartbeat:
 `mycodo/remote/remote-node-01/heartbeat`. Inbound commands are simulation-only.
 
@@ -59,8 +61,9 @@ publications may occur close together and do not prove the periodic interval.
 
 ## Mycodo and recovery acceptance
 
-Ashley reports Mycodo 8.16.2. Validate installed MQTT input implementation and UI before
-writing field-by-field instructions. Map uptime_sec only after heartbeat flow is established.
+The December 4–5 ESP32 bench verified Mycodo storage of periodic uptime readings.
+Validate the installed Mycodo version and MQTT input implementation before
+commissioning a new node. Map uptime_sec after heartbeat flow is established.
 A proposed 90 s receipt-age stale timer needs explicit receiver logic; it is not automatic.
 Test broker restart, node power loss and Wi-Fi retry exhaustion independently.
 Five Wi-Fi retries may end in a stopped state; document manual recovery until improved.
