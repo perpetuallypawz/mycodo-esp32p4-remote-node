@@ -101,6 +101,16 @@ Current status:
 
 On the LCD firmware branch, the read-only status page shows Wi-Fi, MQTT, uptime and whether the board has queued a recent heartbeat. The timer uses monotonic uptime, goes Stale at 90 seconds, and resets on broker-session changes. Its Last queued label is not a receipt or database acknowledgement. With no physical sensor wired, it shows Sensor not connected instead of sample numbers.
 
+### Optional microSD status for this boot
+
+The default build leaves the display unchanged and reports Disabled with zero rows if queried. With the bench enabled, the worker owns a RAM snapshot of `phase` and `synced_rows`. It starts at Error/Unknown with zero rows on every boot. Startup claims the single attempt and sets Waiting before creating the queue and task. Once launched, only the worker publishes progress. A second start or a late heartbeat cannot replace the result.
+
+Writing counts each distinct uptime row only after a successful sync. The CSV header does not count. Cleanup starts before closing the file, unmounting the card and releasing SPI. Only four synced rows and success at all three cleanup steps produce Complete. Startup failures, timeouts and storage or cleanup failures leave Error/Unknown. The last result stays in RAM after the task exits.
+
+The dedicated lock protects only the startup claim and snapshot copies. Queue operations, storage, logs and display calls run outside it. The UI reads the snapshot before taking the display lock and uses the space beside the node ID. A brief phase can pass between refreshes.
+
+Only Complete with exactly four synced rows indicates that this boot's SD bench has finished and permits considering an intentional power-down. Even Writing at 4/4 and Cleanup at 4/4 must wait. Keep the card inserted while powered. This status gives no evidence about earlier boots or Mycodo receipt.
+
 Planned touchscreen pages:
 
 - Boot/status page.

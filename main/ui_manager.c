@@ -42,6 +42,9 @@ static lv_obj_t *s_mqtt;
 static lv_obj_t *s_uptime;
 static lv_obj_t *s_heartbeat;
 static lv_obj_t *s_heartbeat_age;
+#if defined(MYCODO_BENCH_SD_CSV)
+static lv_obj_t *s_sd_status;
+#endif
 
 static lv_obj_t *label(lv_obj_t *parent, const char *text, const lv_font_t *font,
                        uint32_t color, int x, int y, int width)
@@ -144,6 +147,9 @@ static void build_locked(const app_state_t *state)
     label(screen, "PHASE ONE   /   BENCH MODE", FONT_BODY, TEXT_ACCENT, 32, 24, 680);
     label(screen, "Mycodo Remote Node", FONT_TITLE, TEXT_PRIMARY, 32, 54, 840);
     label(screen, state->node_id, FONT_BODY, TEXT_SECONDARY, 34, 105, 430);
+#if defined(MYCODO_BENCH_SD_CSV)
+    s_sd_status = label(screen, "", FONT_BODY, TEXT_SECONDARY, 480, 105, 512);
+#endif
     s_wifi = metric(screen, 32, "WI-FI", "Board network link");
     s_mqtt = metric(screen, 360, "MQTT", "Board to broker");
     s_uptime = metric(screen, 688, "BOARD UPTIME", "Time since startup");
@@ -174,9 +180,15 @@ esp_err_t ui_manager_init(app_state_t *state)
     ESP_RETURN_ON_FALSE(bsp_display_start() != NULL, ESP_FAIL, TAG, "display start failed");
     ESP_RETURN_ON_ERROR(bsp_display_brightness_set(APP_DISPLAY_BOOT_BRIGHTNESS_PERCENT),
                         TAG, "display brightness setup failed");
+#if defined(MYCODO_BENCH_SD_CSV)
+    const ui_link_label_t sd = ui_status_sd(sd_csv_bench_status());
+#endif
     ESP_RETURN_ON_FALSE(bsp_display_lock(APP_DISPLAY_UI_LOCK_TIMEOUT_MS),
                         ESP_ERR_TIMEOUT, TAG, "timed out waiting for LVGL lock");
     build_locked(state);
+#if defined(MYCODO_BENCH_SD_CSV)
+    set_connection(s_sd_status, sd);
+#endif
     bsp_display_unlock();
 
     app_state_set_status(state, "status screen ready");
@@ -190,11 +202,18 @@ esp_err_t ui_manager_update(app_state_t *state)
     if (!s_ui_ready || state == NULL) {
         return ESP_OK;
     }
+#if defined(MYCODO_BENCH_SD_CSV)
+    /* Copy before taking the display lock. A skipped refresh can read it again. */
+    const ui_link_label_t sd = ui_status_sd(sd_csv_bench_status());
+#endif
     if (!bsp_display_lock(APP_DISPLAY_UI_LOCK_TIMEOUT_MS)) {
         ESP_LOGW(TAG, "Skipping UI refresh because the LVGL lock timed out");
         return ESP_OK;
     }
     sync_locked(state);
+#if defined(MYCODO_BENCH_SD_CSV)
+    set_connection(s_sd_status, sd);
+#endif
     bsp_display_unlock();
     return ESP_OK;
 }

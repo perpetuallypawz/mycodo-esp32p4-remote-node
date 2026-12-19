@@ -10,7 +10,27 @@
 #include <stdio.h>
 #include <string.h>
 
+#define MYCODO_BENCH_SD_CSV 1
+#include "freertos/FreeRTOS.h"
 #include "esp_log.h"
+
+/* Track critical-section boundaries on the synchronous test thread. */
+static void host_lock(portMUX_TYPE *lock)
+{
+    assert(*lock == 0);
+    *lock = 1;
+}
+
+static void host_unlock(portMUX_TYPE *lock)
+{
+    assert(*lock == 1);
+    *lock = 0;
+}
+
+#undef portENTER_CRITICAL
+#undef portEXIT_CRITICAL
+#define portENTER_CRITICAL host_lock
+#define portEXIT_CRITICAL host_unlock
 static void capture_log(const char *tag, const char *format, ...);
 #undef ESP_LOGI
 #undef ESP_LOGW
@@ -33,7 +53,7 @@ static const char *const records[] = {
 static const int64_t samples[] = {30001901, 60002001, 90003000, 120004567};
 
 enum injection {
-    NORMAL, DUPLICATES, FULL_ONCE, DURING_SYNC,
+    NORMAL, DUPLICATES, FULL_ONCE, DURING_SYNC, IMMEDIATE,
     NO_QUEUE, NO_TASK, NO_RAIL, NO_BUS, NO_CARD, MOUNT_FAIL, COLLISION,
     SHORT_WRITES, HEADER_WRITE, ROW_WRITE, ZERO_WRITE, PARTIAL_ERROR,
     HEADER_SYNC, ROW_SYNC, CLOSE_FAIL, UNMOUNT_FAIL, RELEASE_FAIL
@@ -48,6 +68,7 @@ static struct {
     const char *remaining;
     struct fake_queue queue;
     void (*worker)(void *);
+    sd_csv_phase_t expected_terminal;
     bool offering, terminated;
     unsigned sends, receives, syncs, row_logs;
     size_t offset;
@@ -55,10 +76,20 @@ static struct {
     sdmmc_card_t card;
 } f;
 
+static void check_status(sd_csv_phase_t phase, unsigned rows)
+{
+    assert(s_status_lock == 0);
+    const sd_csv_status_t status = sd_csv_bench_status();
+    assert(s_status_lock == 0);
+    assert(status.phase == phase && status.synced_rows == rows);
+    assert(sd_csv_ready_for_power_down(status) == (phase == SD_CSV_COMPLETE && rows == 4));
+}
+
 /* Consume an independent expected call sequence. In particular, no storage
  * or task operations may run on the heartbeat producer's call stack. */
 static void expect_call(const char *operation)
 {
+    assert(s_status_lock == 0);
     const size_t length = strlen(operation);
     assert(!f.offering && !f.terminated);
     assert(strncmp(f.remaining, operation, length) == 0);
@@ -67,6 +98,7 @@ static void expect_call(const char *operation)
 
 static void capture_log(const char *tag, const char *format, ...)
 {
+    assert(s_status_lock == 0);
     va_list args;
     va_start(args, format);
     const int n = vsnprintf(f.last_log, sizeof(f.last_log), format, args);
@@ -78,8 +110,10 @@ static void capture_log(const char *tag, const char *format, ...)
         ++f.row_logs;
         snprintf(expected, sizeof(expected), "SD CSV BENCH: row %u synced", f.row_logs);
         assert(strcmp(f.last_log, expected) == 0 && f.syncs == f.row_logs + 1);
+        check_status(SD_CSV_WRITING, f.row_logs);
     }
     if (strstr(f.last_log, "complete=")) {
+        check_status(f.expected_terminal, f.row_logs);
         expect_call("result ");
     }
 }
@@ -87,19 +121,32 @@ static void capture_log(const char *tag, const char *format, ...)
 QueueHandle_t xQueueCreate(unsigned length, size_t item_size)
 {
     expect_call("queue ");
+    check_status(SD_CSV_WAITING, 0);
     assert(length == 4 && item_size == sizeof(int64_t));
     return f.inject == NO_QUEUE ? NULL : &f.queue;
 }
+
+static void offer(int64_t sample);
 
 int xTaskCreate(void (*task)(void *), const char *name, uint32_t stack_size,
                 void *arg, unsigned priority, void **handle)
 {
     expect_call("task ");
+    check_status(SD_CSV_WAITING, 0);
     assert(task && name && stack_size && priority && !arg && !handle);
     if (f.inject == NO_TASK) {
         return 0;
     }
     f.worker = task;
+    if (f.inject == IMMEDIATE) {
+        /* Exercise a worker finishing before the starter regains control. */
+        offer(1000000);
+        for (unsigned i = 0; i < 4; ++i) {
+            offer(samples[i]);
+        }
+        task(arg);
+        check_status(SD_CSV_COMPLETE, 4);
+    }
     return pdPASS;
 }
 
@@ -112,6 +159,7 @@ void vQueueDelete(QueueHandle_t queue)
 void vTaskDelete(void *handle)
 {
     expect_call("exit ");
+    check_status(f.expected_terminal, f.row_logs);
     assert(!handle);
     f.terminated = true;
 }
@@ -125,6 +173,7 @@ static void offer(int64_t sample)
 
 int xQueueSend(QueueHandle_t q, const void *item, TickType_t wait)
 {
+    assert(s_status_lock == 0);
     assert(f.offering && q == &f.queue && wait == 0);
     ++f.sends;
     if (q->count == 4 || (f.inject == FULL_ONCE && f.sends == 1)) {
@@ -138,6 +187,7 @@ int xQueueSend(QueueHandle_t q, const void *item, TickType_t wait)
 int xQueueReceive(QueueHandle_t q, void *item, TickType_t wait)
 {
     assert(q == &f.queue);
+    check_status(f.receives == 0 ? SD_CSV_WAITING : SD_CSV_WRITING, f.row_logs);
     assert(wait == pdMS_TO_TICKS(f.receives == 0 ? 120000 : 45000));
     expect_call(f.receives == 0 ? "wait " : "next ");
     ++f.receives;
@@ -154,6 +204,7 @@ esp_err_t esp_ldo_acquire_channel(const esp_ldo_channel_config_t *config,
                                   esp_ldo_channel_handle_t *handle)
 {
     expect_call("rail ");
+    check_status(SD_CSV_WRITING, 0);
     assert(config->chan_id == 4 && config->voltage_mv == 3300);
     if (f.inject == NO_RAIL) {
         return ESP_FAIL;
@@ -176,6 +227,7 @@ esp_err_t esp_vfs_fat_sdspi_mount(const char *path, const sdmmc_host_t *host,
                                   sdmmc_card_t **card)
 {
     expect_call("mount ");
+    check_status(SD_CSV_WRITING, 0);
     assert(strcmp(path, "/sdbench") == 0 && !config->format_if_mount_failed);
     assert(host->slot == SPI2_HOST && host->max_freq_khz == 4000);
     assert(device->host_id == SPI2_HOST && device->gpio_cs == GPIO_NUM_42);
@@ -207,6 +259,9 @@ int sd_test_open(const char *path, int flags, int mode)
 ssize_t sd_test_write(int fd, const void *data, size_t length)
 {
     expect_call("write ");
+    if (f.worker) {
+        check_status(SD_CSV_WRITING, f.row_logs);
+    }
     assert(fd == FAKE_FD && f.syncs < 5 && length > 0);
     const char *record = records[f.syncs];
     assert(f.offset < strlen(record) && length == strlen(record) - f.offset);
@@ -231,6 +286,9 @@ ssize_t sd_test_write(int fd, const void *data, size_t length)
 int sd_test_fsync(int fd)
 {
     expect_call("sync ");
+    if (f.worker) {
+        check_status(SD_CSV_WRITING, f.row_logs);
+    }
     assert(fd == FAKE_FD && f.syncs < 5 && f.offset == strlen(records[f.syncs]));
     if ((f.inject == HEADER_SYNC && f.syncs == 0) || (f.inject == ROW_SYNC && f.syncs == 2)) {
         return -1;
@@ -242,6 +300,7 @@ int sd_test_fsync(int fd)
         offer(samples[3]);
         offer(150000000);
         assert(f.sends == 4 && f.queue.count == 3);
+        check_status(SD_CSV_WRITING, 0);
     }
     f.offset = 0;
     ++f.syncs;
@@ -251,6 +310,7 @@ int sd_test_fsync(int fd)
 int sd_test_close(int fd)
 {
     expect_call("close ");
+    check_status(SD_CSV_CLEANUP, f.row_logs);
     assert(fd == FAKE_FD);
     return f.inject == CLOSE_FAIL ? -1 : 0;
 }
@@ -258,6 +318,7 @@ int sd_test_close(int fd)
 esp_err_t esp_vfs_fat_sdcard_unmount(const char *path, sdmmc_card_t *card)
 {
     expect_call("unmount ");
+    check_status(SD_CSV_CLEANUP, f.row_logs);
     assert(strcmp(path, "/sdbench") == 0 && card == &f.card);
     return f.inject == UNMOUNT_FAIL ? ESP_FAIL : ESP_OK;
 }
@@ -265,6 +326,7 @@ esp_err_t esp_vfs_fat_sdcard_unmount(const char *path, sdmmc_card_t *card)
 esp_err_t spi_bus_free(int host)
 {
     expect_call("release ");
+    check_status(SD_CSV_CLEANUP, f.row_logs);
     assert(host == SPI2_HOST);
     return f.inject == RELEASE_FAIL ? ESP_FAIL : ESP_OK;
 }
@@ -282,9 +344,8 @@ esp_err_t spi_bus_free(int host)
 #define FINISH "result exit "
 #define CLEANUP "close unmount release " FINISH
 #define SHORT_RECORD "write write sync "
-#define RESULT(n, ok) "finished; " #n " rows synced, complete=" ok "; power down before removal"
-#define SUCCESS RESULT(4, "yes")
-#define FAILED(n) RESULT(n, "no")
+#define SUCCESS "finished; 4 rows synced, complete=yes; power down before removal"
+#define FAILED(n) "finished; " #n " rows synced, complete=no; keep card inserted"
 
 static const struct scenario {
     const char *name;
@@ -295,6 +356,7 @@ static const struct scenario {
     const char *last_message;
 } cases[] = {
     {"four rows", NORMAL, 4, FOUR_ROWS CLEANUP, 4, SUCCESS},
+    {"immediate worker completion and fresh boot", IMMEDIATE, 4, FOUR_ROWS CLEANUP, 4, SUCCESS},
     {"short header and row writes", SHORT_WRITES, 4,
         OPEN_FILE SHORT_RECORD SHORT_RECORD "next " SHORT_RECORD "next " SHORT_RECORD
         "next " SHORT_RECORD CLEANUP, 4, SUCCESS},
@@ -334,6 +396,9 @@ static void reset_fixture(enum injection inject, const char *calls)
     s_seen_first = false;
     s_last_ms = 0;
     s_offered = 0;
+    s_status = (sd_csv_status_t){0};
+    s_started = false;
+    check_status(SD_CSV_ERROR_UNKNOWN, 0);
     errno = 0;
 }
 
@@ -364,11 +429,18 @@ static void check_sync_results(void)
 static void run_case(const struct scenario *test)
 {
     reset_fixture(test->inject, test->calls);
+    f.expected_terminal = strcmp(test->last_message, SUCCESS) == 0 ?
+                          SD_CSV_COMPLETE : SD_CSV_ERROR_UNKNOWN;
     sd_csv_bench_start();
     if (test->inject == NO_QUEUE || test->inject == NO_TASK) {
         assert(!s_rows && !f.worker);
+    } else if (test->inject == IMMEDIATE) {
+        assert(f.terminated && f.sends == 4);
     } else {
         assert(f.worker && s_rows == &f.queue);
+        check_status(SD_CSV_WAITING, 0);
+        sd_csv_bench_start();
+        check_status(SD_CSV_WAITING, 0);
         offer(-1);
         offer(0);
         offer(1000000);  /* First valid observation is skipped. */
@@ -390,22 +462,40 @@ static void run_case(const struct scenario *test)
         }
         assert(f.sends == test->initial_rows + (test->inject == FULL_ONCE ? 1U : 0U));
         assert(f.queue.count == test->initial_rows && s_offered == test->initial_rows);
+        check_status(SD_CSV_WAITING, 0);
         f.worker(NULL);
         assert(f.terminated);
     }
     /* The queue can outlive the worker. Late offers must never restart it
      * or perform more I/O, even after a timeout with capacity remaining. */
+    check_status(f.expected_terminal, test->synced_rows);
+    sd_csv_bench_start();
+    check_status(f.expected_terminal, test->synced_rows);
     offer(180000000);
     offer(210000000);
+    check_status(f.expected_terminal, test->synced_rows);
     assert(f.remaining[0] == '\0');
     assert(f.row_logs == test->synced_rows);
     char expected[160];
     snprintf(expected, sizeof(expected), "SD CSV BENCH: %s", test->last_message);
     assert(strcmp(f.last_log, expected) == 0);
+    if (test->inject == IMMEDIATE) {
+        /* Simulate the next boot in this case, independent of test order. */
+        reset_fixture(NORMAL, FIRST "exit ");
+        f.expected_terminal = SD_CSV_ERROR_UNKNOWN;
+        sd_csv_bench_start();
+        assert(f.worker);
+        check_status(SD_CSV_WAITING, 0);
+        f.worker(NULL);
+        assert(f.terminated && !*f.remaining);
+        check_status(SD_CSV_ERROR_UNKNOWN, 0);
+    }
 }
 
 int main(void)
 {
+    /* Inspect the real static initializer before any fixture resets it. */
+    check_status(SD_CSV_ERROR_UNKNOWN, 0);
     puts("Running open_new_csv return checks");
     check_open_results();
     puts("Running write_sync return checks");
