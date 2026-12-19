@@ -7,53 +7,63 @@ This file collects beginner-friendly build, flash, and serial monitor notes for 
 These tests compile and run Windows programs using MSVC C11. The MQTT session
 harness includes the actual MQTT manager and application-state implementation.
 Its SDK substitutes provide fake time, programmable publish results and
-deterministic events. All three suites run offline with public dummy settings.
-This procedure performs no firmware build, board access or live reconnect test.
+deterministic events. The [SD harness](../tests/sd_csv_bench_test.c) includes
+the production CSV worker. A scripted queue and in-memory substitutes for the
+card and file operations keep the tests offline. All four suites use public
+test data. No firmware build, board, real card or network is required.
 
 Open the installed **x64 Developer PowerShell for Visual Studio** with the C++
 build tools available, then navigate to this repository's root. This supplies
 the compiler environment used in the successful run without depending on a
 particular Visual Studio installation path. No ESP-IDF environment is required.
 
-Paste the complete block below. It uses the recorded successful compilation
-and execution commands. Each invocation creates a fresh, uniquely named output
-directory under the current user's temporary directory, outside the checkout.
-The compiler and test processes are checked for failure before continuing.
-PowerShell stops on a launch error as well.
+The block defaults to **compile and link only** in a fresh temporary directory
+outside the checkout. Keep that default on PAWZ_LTP. Windows Application
+Control blocked the UI executable. Do not retry it or change security controls.
+The [Windows workflow](../.github/workflows/host-tests.yml) runs each suite
+after compilation. The optional execution step below is for environments
+where local execution is permitted and separately authorized.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$repoRoot = (Get-Location).Path
+$runTests = $false
 $compiler = Get-Command cl.exe -ErrorAction Stop
 $compiler.FileVersionInfo.FileVersion
-$testOutput = Join-Path $env:TEMP ('mycodo-mqtt-host-' + [guid]::NewGuid().ToString('N'))
+$testOutput = Join-Path $env:TEMP ('mycodo-host-' + [guid]::NewGuid().ToString('N'))
 New-Item -Path $testOutput -ItemType Directory -ErrorAction Stop | Select-Object -ExpandProperty FullName
-foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session') {
+foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session','sd_csv_bench') {
     $options = @('/nologo','/TC','/std:c11','/utf-8','/W4','/UNDEBUG','/O2','/MD','/Imain')
-    if ($suite -eq 'mqtt_session') { $options += '/Itests\host_stubs' }
+    if ($suite -eq 'sd_csv_bench') { $options += '/Itests\host_stubs\sd' }
+    if ($suite -in 'mqtt_session','sd_csv_bench') { $options += '/Itests\host_stubs' }
     & cl.exe @options "/Fo$testOutput\$suite.obj" "/Fe$testOutput\$suite.exe" "tests\$($suite)_test.c"
-    if ($LASTEXITCODE -ne 0) {throw "Compilation failed for $suite"}
+    if ($LASTEXITCODE -ne 0) {throw "Compile or link failed for $suite"}
+    Write-Output "$suite compiled and linked"
+    if (!$runTests) { continue }
     & "$testOutput\$suite.exe"
     if ($LASTEXITCODE -ne 0) {throw "Regression or execution failure in $suite (exit $LASTEXITCODE)"}
     Write-Output "$suite exit 0"
 }
 ```
 
-The `/O2 /MD` options select the optimized host build used in the successful
-run. `/W4` enables compiler warnings and `/UNDEBUG` keeps assertions enabled.
-Only the MQTT session suite receives the host-substitute include directory.
-Do not compile `app_state.c` or `mqtt_manager.c` separately for that suite
-because the harness already includes them.
+The `/O2 /MD` options select the optimized host build. `/W4` enables compiler
+warnings and `/UNDEBUG` keeps assertions enabled. MQTT and SD share host stubs.
+Only SD gets the extra include directory for file and device substitutes.
+Compile each harness once. It already includes the production sources it needs.
 
-The recorded December 18, 2026 run on PAWZ_LTP used MSVC 19.51.36260.0 x64.
-It passed all 12 heartbeat checks, 19 UI checks and 10 session cases, for
-41/41 total with zero failures and zero compiler warnings. This documentation
-addition preserves that evidence. The recipe was syntax-checked without
-compiling or rerunning the tests.
+### Local evidence on PAWZ_LTP (2026-12-18)
 
-Windows Application Control blocked earlier default and Debug session
-executables before they ran. The optimized run succeeded with Windows security
-settings unchanged. If Windows blocks a future run, stop and report the block.
+| Check | Observed result |
+| --- | --- |
+| Earlier three-suite run | MSVC 19.51.36260.0 x64 passed 12 heartbeat, 19 UI and 10 MQTT session checks (41/41) with zero warnings. This predates the SD suite. |
+| First run with the SD suite added | Heartbeat passed 12/12. Windows Application Control blocked the UI executable before it started. The run stopped before MQTT and SD. |
+| Separate compile and link check | MSVC 19.51.36260.0 x64 and linker 14.51.36260.0 produced all four executables with zero warnings and zero errors. No test executable ran during this check. |
+
+Hosted execution is pending. Expect 25 SD worker scenarios and two file helper
+cases in addition to the original 41 checks. The mocks cannot establish
+physical card durability, successful cleanup on the board or safe removal.
+
+Windows Application Control also blocked earlier default and Debug session
+executables before they ran. If Windows blocks a run, stop and report the block.
 Never disable or weaken Application Control, antivirus, execution policy or
 other Windows security controls to run these tests.
 

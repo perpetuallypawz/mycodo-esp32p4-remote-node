@@ -34,10 +34,11 @@ jobs:
           $testOutput = Join-Path $env:RUNNER_TEMP ('mycodo-host-' + [guid]::NewGuid().ToString('N'))
           New-Item -Path $testOutput -ItemType Directory | Select-Object -ExpandProperty FullName
 
-          foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session') {
+          foreach ($suite in 'heartbeat_freshness','ui_status_model','mqtt_session','sd_csv_bench') {
               Write-Output "Compiling $suite"
               $options = @('/nologo','/TC','/std:c11','/utf-8','/W4','/UNDEBUG','/O2','/MD','/Imain')
-              if ($suite -eq 'mqtt_session') { $options += '/Itests\host_stubs' }
+              if ($suite -eq 'sd_csv_bench') { $options += '/Itests\host_stubs\sd' }
+              if ($suite -in 'mqtt_session','sd_csv_bench') { $options += '/Itests\host_stubs' }
               & cl.exe @options "/Fo$testOutput\$suite.obj" "/Fe$testOutput\$suite.exe" "tests\$($suite)_test.c"
               if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $suite (exit $LASTEXITCODE)" }
 
