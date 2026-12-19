@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Verify hosted SD lifecycle regression tests
+
+- Verified the initial automatic CI runs for [PR #14](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/14) at head `5eaf05cfa42086907dce58ec51c22a7858b7504c` targeting main at `d349a1c7a8addd20dc1d1382926f271128909afe`.
+- [Windows run 50417783066](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50417783066) passed 12 heartbeat, 19 UI, 10 MQTT session and 27 SD cases (68/68 total). All four suites exited zero. MSVC `19.52.37032.0` built with C11 `/O2 /MD /W4 /UNDEBUG`, assertions enabled and zero compiler warnings. [Documentation run 50417782962](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50417782962) passed 28/28 fixtures and reported “Out of scope” for the test, workflow and documentation changes without evaluation errors.
+- Read-only review confirmed the harness exercises the production worker with isolated substitutes, resets state between cases, checks exact CSV records and cleanup order, and injects queue and storage failures. Its simulated timeout and queue behavior leave actual ESP32 scheduling and physical storage behavior for separate validation.
+- These hosted results are separate from the earlier local compile/link checks and the local execution attempt blocked by Windows Application Control. Current-boot card inactivity, integrated SD board validation, laptop CSV readback, live MQTT reconnect and Mycodo receipt remain unverified. Hardware maintenance stays on hold. The documentation follow-up awaits its own automatic CI runs and final review.
+
 ## 2026-12-18 — Add offline SD lifecycle regression tests
 
 - Added a fourth Windows suite with 25 scenarios for the production SD worker and two direct file helper cases. In-memory substitutes check the CSV bytes, short writes, timeouts, duplicate timestamps, full queue, failures and cleanup order. Late heartbeats must cause no more storage activity.
