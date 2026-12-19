@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Show SD bench progress and cleanup for this boot
+
+- Added a synchronized RAM snapshot and an opt-in LCD label. Only four distinct synced rows followed by successful close, unmount and SPI release produce Complete. Failure messages tell the operator to keep the card inserted. The default display, MQTT behavior and CSV writes are unchanged.
+- Extended the existing tests with 21 UI cases and one immediate-completion and fresh-boot scenario. Added assertions during startup, row sync, cleanup and after worker exit.
+- Local compile and link only with MSVC `19.51.36260.0`, C11 and `/O2 /MD /W4 /UNDEBUG`. All four suites built with assertions enabled and zero warnings. None of the 90 cases ran. Hosted execution, firmware builds and board validation remain pending.
+
 ## 2026-12-18 — Verify hosted SD lifecycle regression tests
 
 - Verified the initial automatic CI runs for [PR #14](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/14) at head `5eaf05cfa42086907dce58ec51c22a7858b7504c` targeting main at `d349a1c7a8addd20dc1d1382926f271128909afe`.

@@ -2,10 +2,16 @@
 
 ## Current merged baseline (2026-12-18)
 
+[PR #14](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/14) merged at `872fa5903e28be1458a8690169258dc61d79469e`. Its final hosted checks passed 68/68 offline cases and 28/28 documentation fixtures. This baseline includes the SD worker tests. It predates the LCD status change below.
+
 [PR #8](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/8) merged on December 17 at `210b63a796407296d2249f0b6a322c55f2350f17`.
 [PR #9](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/pull/9) merged on December 17 at `ca4a901602699dbf8fb9a9e3bb6f3e9718efb4c7` (tree `8d51e2a85e828524394b83a63df119bd990815b3`). These are the verified integration milestones, not deployment claims. The current firmware source includes the MQTT manager, LCD freshness and the opt-in microSD worker.
 
 The private PR #9 ON image was built from the exact merged baseline with ESP-IDF 5.5.4, 1,936 steps passed, and image-header compatibility verified for the documented ESP32-P4 v1.3. It has not been flashed. A matching standalone rollback artifact and separate protected recovery backup were verified. Integrated board testing is deferred until a separate authorized maintenance session; current-boot card inactivity was not established. Laptop CSV readback and end-to-end MQTT reconnect validation remain separate deferred items.
+
+## Local SD status follow-up (2026-12-18)
+
+The opt-in bench now tracks progress and cleanup in RAM for one boot and displays the result beside the node ID. All four host suites compiled and linked locally with zero warnings. The 90 cases await execution. Firmware builds and display validation are pending. The existing PR #9 image and installed standalone firmware have no such indicator. **Hardware maintenance remains on hold.** The current card's activity is unknown.
 
 ## Integrated microSD follow-up (2026-12-17)
 

@@ -16,7 +16,6 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#define SD_ROWS 4U
 #define SD_MOUNT "/sdbench"
 #define SD_SPI SPI2_HOST
 #define SD_MARK "SD CSV BENCH"
@@ -28,6 +27,26 @@ static esp_ldo_channel_handle_t s_io_rail;
 static bool s_seen_first;
 static int64_t s_last_ms;
 static unsigned s_offered;
+
+/* Ordinary zero-initialized RAM. Only the worker publishes after launch. */
+static portMUX_TYPE s_status_lock = portMUX_INITIALIZER_UNLOCKED;
+static sd_csv_status_t s_status;
+static bool s_started;
+
+sd_csv_status_t sd_csv_bench_status(void)
+{
+    portENTER_CRITICAL(&s_status_lock);
+    const sd_csv_status_t copy = s_status;
+    portEXIT_CRITICAL(&s_status_lock);
+    return copy;
+}
+
+static void publish_status(sd_csv_phase_t phase, unsigned synced_rows)
+{
+    portENTER_CRITICAL(&s_status_lock);
+    s_status = (sd_csv_status_t){phase, synced_rows};
+    portEXIT_CRITICAL(&s_status_lock);
+}
 
 static bool write_sync(int fd, const char *data, size_t len)
 {
@@ -68,11 +87,13 @@ static void csv_task(void *unused)
 
     // No SD access until the normal app has already queued a heartbeat.
     if (xQueueReceive(s_rows, &queued_us, pdMS_TO_TICKS(120000)) != pdTRUE) {
+        publish_status(SD_CSV_ERROR_UNKNOWN, 0);
         ESP_LOGI(TAG, SD_MARK ": no usable heartbeat; storage untouched");
         vTaskDelete(NULL);
         return;
     }
 
+    publish_status(SD_CSV_WRITING, 0);
     // LCD-7B schematic: the GPIO39-48 signal bank is supplied by VO4.
     // The card's separate 3.3 V switch is already enabled by the board's
     // pull-down on GPIO45; leave that pin untouched. SPI2 keeps our I/O out
@@ -126,10 +147,12 @@ static void csv_task(void *unused)
             goto done;
         }
         ++count;
+        publish_status(SD_CSV_WRITING, count);
         ESP_LOGI(TAG, SD_MARK ": row %u synced", count);
-    } while (count < SD_ROWS && xQueueReceive(s_rows, &queued_us, pdMS_TO_TICKS(45000)) == pdTRUE);
-    storage_ok = count == SD_ROWS;
+    } while (count < SD_CSV_ROW_LIMIT && xQueueReceive(s_rows, &queued_us, pdMS_TO_TICKS(45000)) == pdTRUE);
+    storage_ok = count == SD_CSV_ROW_LIMIT && fd >= 0 && mounted && bus_started;
 done:
+    publish_status(SD_CSV_CLEANUP, count);
     if (fd >= 0 && close(fd) != 0) {
         storage_ok = false;
     }
@@ -139,8 +162,9 @@ done:
     if (bus_started && spi_bus_free(SD_SPI) != ESP_OK) {
         storage_ok = false;
     }
-    ESP_LOGI(TAG, SD_MARK ": finished; %u rows synced, complete=%s; power down before removal",
-             count, storage_ok ? "yes" : "no");
+    publish_status(storage_ok ? SD_CSV_COMPLETE : SD_CSV_ERROR_UNKNOWN, count);
+    ESP_LOGI(TAG, SD_MARK ": finished; %u rows synced, complete=%s", count,
+             storage_ok ? "yes; power down before removal" : "no; keep card inserted");
     // Queue and LDO handle deliberately remain allocated until this bench
     // build reboots. No remount, background retry or hot-plug support.
     vTaskDelete(NULL);
@@ -148,14 +172,29 @@ done:
 
 void sd_csv_bench_start(void)
 {
-    s_rows = xQueueCreate(SD_ROWS, sizeof(int64_t));
+    /* The new task can finish before xTaskCreate returns. Claim this boot
+     * and publish Waiting first, then leave a successful launch alone. */
+    portENTER_CRITICAL(&s_status_lock);
+    const bool already_started = s_started;
+    if (!already_started) {
+        s_started = true;
+        s_status = (sd_csv_status_t){SD_CSV_WAITING, 0};
+    }
+    portEXIT_CRITICAL(&s_status_lock);
+    if (already_started) {
+        return;
+    }
+
+    s_rows = xQueueCreate(SD_CSV_ROW_LIMIT, sizeof(int64_t));
     if (s_rows == NULL) {
+        publish_status(SD_CSV_ERROR_UNKNOWN, 0);
         ESP_LOGW(TAG, SD_MARK ": no queue; disabled");
         return;
     }
     if (xTaskCreate(csv_task, "sd_csv_bench", 6144, NULL, 2, NULL) != pdPASS) {
         vQueueDelete(s_rows);
         s_rows = NULL;
+        publish_status(SD_CSV_ERROR_UNKNOWN, 0);
         ESP_LOGW(TAG, SD_MARK ": no worker; disabled");
     }
 }
@@ -164,7 +203,7 @@ void sd_csv_bench_offer(int64_t queued_us)
 {
     // Compare at CSV precision so distinct timestamps cannot print the same uptime.
     const int64_t queued_ms = queued_us / 1000;
-    if (s_rows == NULL || queued_us <= 0 || s_offered >= SD_ROWS ||
+    if (s_rows == NULL || queued_us <= 0 || s_offered >= SD_CSV_ROW_LIMIT ||
         (s_seen_first && queued_ms <= s_last_ms)) {
         return;
     }
