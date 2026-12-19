@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Add offline SD lifecycle regression tests
+
+- Added a fourth Windows suite with 25 scenarios for the production SD worker and two direct file helper cases. In-memory substitutes check the CSV bytes, short writes, timeouts, duplicate timestamps, full queue, failures and cleanup order. Late heartbeats must cause no more storage activity.
+- Local execution stopped after 12/12 heartbeat checks passed. Windows Application Control blocked the UI executable before startup. MQTT and SD were not executed. The earlier 41/41 result covers the original three suites only.
+- In a separate compile-only check, MSVC 19.51.36260.0 x64 compiled and linked all four suites with `/std:c11 /O2 /MD /W4 /UNDEBUG`, zero warnings and zero errors. No test binaries ran during that check. Hosted execution is pending.
+- Production firmware and the default-OFF SD bench are unchanged. Integrated board testing, laptop CSV readback and live MQTT reconnect with independent Mycodo receipt remain deferred.
+
 ## 2026-12-18 — Verify hosted advisory documentation checks
 
 - At PR #13 head `fa32f99e9eb5cf93fc1c451670f8b5ddc4d22025`, [documentation run 50312379743](https://github.com/perpetuallypawz/mycodo-esp32p4-remote-node/actions/runs/50312379743) passed 28/28 fixtures and classified the CI and documentation changes as “Out of scope”. The comparison completed without evaluation errors.
